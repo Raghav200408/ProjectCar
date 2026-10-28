@@ -1,0 +1,84 @@
+package com.Project.ProjectC.config;
+
+import com.Project.ProjectC.security.filter.JwtAuthenticationFilter;
+import com.Project.ProjectC.security.jwt.JwtUtil;
+import com.Project.ProjectC.security.service.CustomUserDetailsService;
+
+import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+public class SecurityConfig {
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, JwtUtil jwtUtil, CustomUserDetailsService users) throws Exception {
+        return http.csrf(csrf -> csrf.disable())
+                .sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(
+                        auth ->
+                                auth.requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/users/register/customer",
+                                                "/api/users/register/manager",
+                                                "/api/users/register/technician",
+                                                "/api/auth/login")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.GET, "/api/auth/me")
+                                        .authenticated()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/users",
+                                                "/api/users/*",
+                                                "/api/users/*/manager-profile",
+                                                "/api/users/*/technician-profile")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.PUT,
+                                                "/api/users/*",
+                                                "/api/users/customer/*",
+                                                "/api/users/manager/*",
+                                                "/api/users/technician/*",
+                                                "/api/users/*/manager-profile",
+                                                "/api/users/*/technician-profile")
+                                        .permitAll()
+                                        .anyRequest()
+                                        .denyAll())
+                .exceptionHandling(
+                        exceptions ->
+                                exceptions
+                                        .authenticationEntryPoint(
+                                                (request, response, exception) -> {
+                                                    response.setStatus(401);
+                                                    response.setContentType("application/json");
+                                                    response.getWriter()
+                                                            .write(
+                                                                    "{\"message\":\"Authentication"
+                                                                            + " required.\"}");
+                                                })
+                                        .accessDeniedHandler(
+                                                (request, response, exception) -> {
+                                                    response.setStatus(403);
+                                                    response.setContentType("application/json");
+                                                    response.getWriter()
+                                                            .write(
+                                                                    "{\"message\":\"Access"
+                                                                            + " denied.\"}");
+                                                }))
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtUtil, users),
+                        UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+}
