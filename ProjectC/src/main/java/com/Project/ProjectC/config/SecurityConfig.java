@@ -60,6 +60,23 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.PUT, "/api/vehicles/*")
                                         .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/serviceCatalogs",
+                                                "/api/services")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/serviceCatalogs",
+                                                "/api/serviceCatalogs/*",
+                                                "/api/services",
+                                                "/api/services/*")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.PUT,
+                                                "/api/serviceCatalogs/*",
+                                                "/api/services/*")
+                                        .permitAll()
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(
