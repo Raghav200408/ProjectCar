@@ -1,0 +1,104 @@
+package com.Project.ProjectC.service;
+
+import com.Project.ProjectC.entity.User;
+import com.Project.ProjectC.entity.Vehicle;
+import com.Project.ProjectC.model.VehicleRequestDTO;
+import com.Project.ProjectC.model.VehicleResponseDTO;
+import com.Project.ProjectC.repository.UserRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+public class VehicleService {
+    private final VehicleRepository vehicles;
+    private final UserRepository users;
+
+    @Transactional
+    public VehicleResponseDTO createVehicle(VehicleRequestDTO request) {
+        User customer = customer(request.getCustomerId());
+        if (!"active".equals(customer.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Customer account must be active to add a vehicle.");
+        }
+        Vehicle vehicle = new Vehicle();
+        vehicle.setCustomer(customer);
+        applyUpdates(vehicle, request);
+        return new VehicleResponseDTO(vehicles.saveAndFlush(vehicle));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<VehicleResponseDTO> listVehicles(
+            Long customerId, String status, int page, int size) {
+        if (customerId != null) customer(customerId);
+        return vehicles.search(
+                        customerId, status, PageRequest.of(page, size, Sort.by("id").ascending()))
+                .map(VehicleResponseDTO::new);
+    }
+
+    @Transactional(readOnly = true)
+    public VehicleResponseDTO getVehicle(Long id) {
+        Vehicle vehicle =
+                vehicles.findByIdAndDeletedAtIsNull(id)
+                        .orElseThrow(() -> notFound("Vehicle not found."));
+        if (vehicle.getCustomer().getDeletedAt() != null) throw notFound("Vehicle not found.");
+        return new VehicleResponseDTO(vehicle);
+    }
+
+    @Transactional
+    public VehicleResponseDTO updateVehicle(Long id, VehicleRequestDTO request) {
+        Vehicle vehicle =
+                vehicles.findForUpdate(id).orElseThrow(() -> notFound("Vehicle not found."));
+        if (!vehicle.getCustomer().getId().equals(request.getCustomerId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Vehicle customer cannot be changed through this API.");
+        }
+        customer(request.getCustomerId());
+        applyUpdates(vehicle, request);
+        return new VehicleResponseDTO(vehicles.saveAndFlush(vehicle));
+    }
+
+    private User customer(Long id) {
+        User customer =
+                users.findByIdAndDeletedAtIsNull(id)
+                        .orElseThrow(() -> notFound("Customer not found."));
+        if (!"customer".equals(customer.getRole().getName())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Vehicle owner must have the customer role.");
+        }
+        return customer;
+    }
+
+    private void applyUpdates(Vehicle vehicle, VehicleRequestDTO request) {
+        String registrationNumber = clean(request.getRegistrationNumber());
+        vehicle.setRegistrationNumber(
+                registrationNumber == null ? null : registrationNumber.toUpperCase(Locale.ROOT));
+        vehicle.setRegistrationRegion(clean(request.getRegistrationRegion()));
+        vehicle.setMake(request.getMake().trim());
+        vehicle.setModel(request.getModel().trim());
+        vehicle.setManufacturingYear(request.getManufacturingYear());
+        vehicle.setSeries(clean(request.getSeries()));
+        vehicle.setVariant(clean(request.getVariant()));
+        vehicle.setColour(clean(request.getColour()));
+        if (request.getStatus() != null) vehicle.setStatus(request.getStatus());
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+}

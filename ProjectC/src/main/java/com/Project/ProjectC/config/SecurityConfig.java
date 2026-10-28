@@ -53,6 +53,13 @@ public class SecurityConfig {
                                                 "/api/users/*/manager-profile",
                                                 "/api/users/*/technician-profile")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/vehicles")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/vehicles", "/api/vehicles/*")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.PUT, "/api/vehicles/*")
+                                        .permitAll()
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(
