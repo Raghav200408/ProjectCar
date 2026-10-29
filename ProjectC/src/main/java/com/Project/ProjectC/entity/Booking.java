@@ -1,0 +1,88 @@
+package com.Project.ProjectC.entity;
+
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+
+@Entity
+@Table(name = "bookings")
+@Getter
+@Setter
+public class Booking {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "booking_reference", nullable = false, unique = true, length = 30)
+    private String bookingReference;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id", nullable = false)
+    private User customer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vehicle_id", nullable = false)
+    private Vehicle vehicle;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_catalog_id")
+    private ServiceCatalog serviceCatalog;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id")
+    private ServiceItem serviceItem;
+
+    @Column(name = "preferred_date", nullable = false)
+    private LocalDate preferredDate;
+
+    @Column(name = "preferred_time", nullable = false, length = 20)
+    private String preferredTime;
+
+    @Column(name = "scheduled_at")
+    private OffsetDateTime scheduledAt;
+
+    @Column(name = "preferred_contact_method", nullable = false, length = 20)
+    private String preferredContactMethod;
+
+    @Column(name = "customer_notes", columnDefinition = "text")
+    private String customerNotes;
+
+    @Column(name = "manager_notes", columnDefinition = "text")
+    private String managerNotes;
+
+    @Column(name = "booking_price", precision = 12, scale = 2)
+    private BigDecimal bookingPrice;
+
+    @Column(nullable = false, length = 3, columnDefinition = "char(3)")
+    private String currency = "INR";
+
+    @Column(nullable = false, length = 20)
+    private String status = "requested";
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime updatedAt;
+
+    @Column(name = "cancelled_at")
+    private OffsetDateTime cancelledAt;
+
+    @Column(name = "completed_at")
+    private OffsetDateTime completedAt;
+
+    @PrePersist
+    void onCreate() {
+        createdAt = updatedAt = OffsetDateTime.now();
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = OffsetDateTime.now();
+    }
+}

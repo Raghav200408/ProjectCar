@@ -1,0 +1,62 @@
+package com.Project.ProjectC.controller;
+
+import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingResponseDTO;
+import com.Project.ProjectC.service.BookingService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/bookings")
+@RequiredArgsConstructor
+public class BookingController {
+    private final BookingService service;
+
+    @PostMapping
+    public ResponseEntity<BookingResponseDTO> createBooking(
+            @Valid @RequestBody BookingRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createBooking(request));
+    }
+
+    @GetMapping
+    public Page<BookingResponseDTO> listBookings(
+            @RequestParam(required = false) @Positive Long customerId,
+            @RequestParam(required = false) @Positive Long vehicleId,
+            @RequestParam(required = false) @Positive Long serviceCatalogId,
+            @RequestParam(required = false) @Positive Long serviceId,
+            @RequestParam(required = false)
+                    @Pattern(
+                            regexp =
+                                    "requested|confirmed|assigned|in_progress|completed|cancelled|rejected")
+                    String status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return service.listBookings(
+                customerId,
+                vehicleId,
+                serviceCatalogId,
+                serviceId,
+                status,
+                page,
+                size);
+    }
+
+    @GetMapping("/{id}")
+    public BookingResponseDTO getBooking(@PathVariable @Positive Long id) {
+        return service.getBooking(id);
+    }
+
+    @PutMapping("/{id}")
+    public BookingResponseDTO updateBooking(
+            @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request) {
+        return service.updateBooking(id, request);
+    }
+}
