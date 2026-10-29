@@ -1,0 +1,212 @@
+package com.Project.ProjectC.service;
+
+import com.Project.ProjectC.entity.*;
+import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingResponseDTO;
+import com.Project.ProjectC.repository.*;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+    private final BookingRepository bookings;
+    private final UserRepository users;
+    private final VehicleRepository vehicles;
+    private final ServiceCatalogRepository catalogs;
+    private final ServiceItemRepository services;
+
+    @Transactional
+    public BookingResponseDTO createBooking(BookingRequestDTO request) {
+        User customer = customer(request.getCustomerId());
+        Vehicle vehicle = vehicle(request.getVehicleId());
+        if (!vehicle.getCustomer().getId().equals(customer.getId())) {
+            throw badRequest("Selected vehicle does not belong to the booking customer.");
+        }
+        if (!"active".equals(vehicle.getStatus())) {
+            throw badRequest("Vehicle must be active to create a booking.");
+        }
+
+        Booking booking = new Booking();
+        booking.setBookingReference(nextReference());
+        booking.setCustomer(customer);
+        booking.setVehicle(vehicle);
+        applySelection(booking, request);
+        applyUpdates(booking, request);
+        return new BookingResponseDTO(bookings.saveAndFlush(booking));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BookingResponseDTO> listBookings(
+            Long customerId,
+            Long vehicleId,
+            Long catalogId,
+            Long serviceId,
+            String status,
+            int page,
+            int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        return bookings.search(customerId, vehicleId, catalogId, serviceId, status, pageable)
+                .map(BookingResponseDTO::new);
+    }
+
+    @Transactional(readOnly = true)
+    public BookingResponseDTO getBooking(Long id) {
+        return new BookingResponseDTO(
+                bookings.findDetailedById(id)
+                        .orElseThrow(() -> notFound("Booking not found.")));
+    }
+
+    @Transactional
+    public BookingResponseDTO updateBooking(Long id, BookingRequestDTO request) {
+        Booking booking =
+                bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
+        validateImmutableFields(booking, request);
+        applyUpdates(booking, request);
+        return new BookingResponseDTO(bookings.saveAndFlush(booking));
+    }
+
+    private void validateImmutableFields(Booking booking, BookingRequestDTO request) {
+        if (!booking.getCustomer().getId().equals(request.getCustomerId())) {
+            throw badRequest("Booking customer cannot be changed through this API.");
+        }
+        if (!booking.getVehicle().getId().equals(request.getVehicleId())) {
+            throw badRequest("Booking vehicle cannot be changed through this API.");
+        }
+        Long catalogId =
+                booking.getServiceCatalog() == null ? null : booking.getServiceCatalog().getId();
+        Long serviceId = booking.getServiceItem() == null ? null : booking.getServiceItem().getId();
+        if (!Objects.equals(catalogId, request.getServiceCatalogId())
+                || !Objects.equals(serviceId, request.getServiceId())) {
+            throw badRequest("Booked package or service cannot be changed through this API.");
+        }
+    }
+
+    private void applySelection(Booking booking, BookingRequestDTO request) {
+        if (request.getServiceCatalogId() != null) {
+            ServiceCatalog catalog = catalog(request.getServiceCatalogId());
+            if (!"active".equals(catalog.getStatus())) {
+                throw badRequest("Service catalog must be active to create a booking.");
+            }
+            booking.setServiceCatalog(catalog);
+            booking.setBookingPrice(
+                    request.getBookingPrice() == null
+                            ? catalog.getPackagePrice()
+                            : request.getBookingPrice());
+            booking.setCurrency(
+                    request.getCurrency() == null ? catalog.getCurrency() : request.getCurrency());
+            return;
+        }
+
+        ServiceItem item = service(request.getServiceId());
+        if (!"active".equals(item.getStatus())
+                || !"active".equals(item.getServiceCatalog().getStatus())) {
+            throw badRequest("Service and its catalog must be active to create a booking.");
+        }
+        if (!item.isIndividuallyBookable()) {
+            throw badRequest("Selected service is not individually bookable.");
+        }
+        booking.setServiceItem(item);
+        booking.setBookingPrice(
+                request.getBookingPrice() == null
+                        ? item.getIndividualPrice()
+                        : request.getBookingPrice());
+        booking.setCurrency(
+                request.getCurrency() == null
+                        ? item.getServiceCatalog().getCurrency()
+                        : request.getCurrency());
+    }
+
+    private void applyUpdates(Booking booking, BookingRequestDTO request) {
+        booking.setPreferredDate(request.getPreferredDate());
+        booking.setPreferredTime(request.getPreferredTime());
+        booking.setScheduledAt(request.getScheduledAt());
+        booking.setPreferredContactMethod(request.getPreferredContactMethod());
+        booking.setCustomerNotes(clean(request.getCustomerNotes()));
+        booking.setManagerNotes(clean(request.getManagerNotes()));
+        if (request.getBookingPrice() != null) booking.setBookingPrice(request.getBookingPrice());
+        if (request.getCurrency() != null) booking.setCurrency(request.getCurrency());
+        if (request.getStatus() != null) {
+            booking.setStatus(request.getStatus());
+            applyStatusTimestamps(booking, request.getStatus());
+        }
+    }
+
+    private void applyStatusTimestamps(Booking booking, String status) {
+        if ("cancelled".equals(status)) {
+            if (booking.getCancelledAt() == null) booking.setCancelledAt(OffsetDateTime.now());
+            booking.setCompletedAt(null);
+        } else if ("completed".equals(status)) {
+            if (booking.getCompletedAt() == null) booking.setCompletedAt(OffsetDateTime.now());
+            booking.setCancelledAt(null);
+        } else {
+            booking.setCancelledAt(null);
+            booking.setCompletedAt(null);
+        }
+    }
+
+    private User customer(Long id) {
+        User customer =
+                users.findByIdAndDeletedAtIsNull(id)
+                        .orElseThrow(() -> notFound("Customer not found."));
+        if (!"customer".equals(customer.getRole().getName())) {
+            throw badRequest("Booking customer must have the customer role.");
+        }
+        if (!"active".equals(customer.getStatus())) {
+            throw badRequest("Customer account must be active to create a booking.");
+        }
+        return customer;
+    }
+
+    private Vehicle vehicle(Long id) {
+        return vehicles.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> notFound("Vehicle not found."));
+    }
+
+    private ServiceCatalog catalog(Long id) {
+        return catalogs.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> notFound("Service catalog not found."));
+    }
+
+    private ServiceItem service(Long id) {
+        ServiceItem item =
+                services.findByIdAndDeletedAtIsNull(id)
+                        .orElseThrow(() -> notFound("Service not found."));
+        if (item.getServiceCatalog().getDeletedAt() != null) throw notFound("Service not found.");
+        return item;
+    }
+
+    private String nextReference() {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String suffix = String.format("%06d", ThreadLocalRandom.current().nextInt(1_000_000));
+            String reference = "BK-" + OffsetDateTime.now().format(formatter) + "-" + suffix;
+            if (!bookings.existsByBookingReference(reference)) return reference;
+        }
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Unable to generate a unique booking reference.");
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+}

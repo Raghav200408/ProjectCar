@@ -1,0 +1,55 @@
+package com.Project.ProjectC.model;
+
+import com.Project.ProjectC.entity.Booking;
+
+import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+
+@Getter
+public class BookingResponseDTO {
+    private final Long id;
+    private final String bookingReference;
+    private final Long customerId;
+    private final Long vehicleId;
+    private final Long serviceCatalogId;
+    private final Long serviceId;
+    private final LocalDate preferredDate;
+    private final String preferredTime;
+    private final OffsetDateTime scheduledAt;
+    private final String preferredContactMethod;
+    private final String customerNotes;
+    private final String managerNotes;
+    private final BigDecimal bookingPrice;
+    private final String currency;
+    private final String status;
+    private final OffsetDateTime createdAt;
+    private final OffsetDateTime updatedAt;
+    private final OffsetDateTime cancelledAt;
+    private final OffsetDateTime completedAt;
+
+    public BookingResponseDTO(Booking booking) {
+        id = booking.getId();
+        bookingReference = booking.getBookingReference();
+        customerId = booking.getCustomer().getId();
+        vehicleId = booking.getVehicle().getId();
+        serviceCatalogId =
+                booking.getServiceCatalog() == null ? null : booking.getServiceCatalog().getId();
+        serviceId = booking.getServiceItem() == null ? null : booking.getServiceItem().getId();
+        preferredDate = booking.getPreferredDate();
+        preferredTime = booking.getPreferredTime();
+        scheduledAt = booking.getScheduledAt();
+        preferredContactMethod = booking.getPreferredContactMethod();
+        customerNotes = booking.getCustomerNotes();
+        managerNotes = booking.getManagerNotes();
+        bookingPrice = booking.getBookingPrice();
+        currency = booking.getCurrency();
+        status = booking.getStatus();
+        createdAt = booking.getCreatedAt();
+        updatedAt = booking.getUpdatedAt();
+        cancelledAt = booking.getCancelledAt();
+        completedAt = booking.getCompletedAt();
+    }
+}

@@ -1,0 +1,55 @@
+package com.Project.ProjectC.controller;
+
+import com.Project.ProjectC.model.BookingAssignmentRequestDTO;
+import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
+import com.Project.ProjectC.service.BookingAssignmentService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/bookingAssignments")
+@RequiredArgsConstructor
+public class BookingAssignmentController {
+    private final BookingAssignmentService service;
+
+    @PostMapping
+    public ResponseEntity<BookingAssignmentResponseDTO> createAssignment(
+            @Valid @RequestBody BookingAssignmentRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createAssignment(request));
+    }
+
+    @GetMapping
+    public Page<BookingAssignmentResponseDTO> listAssignments(
+            @RequestParam(required = false) @Positive Long bookingId,
+            @RequestParam(required = false) @Positive Long technicianProfileId,
+            @RequestParam(required = false) @Positive Long managerProfileId,
+            @RequestParam(required = false)
+                    @Pattern(
+                            regexp = "assigned|accepted|rejected|in_progress|completed|cancelled")
+                    String status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return service.listAssignments(
+                bookingId, technicianProfileId, managerProfileId, status, page, size);
+    }
+
+    @GetMapping("/{id}")
+    public BookingAssignmentResponseDTO getAssignment(@PathVariable @Positive Long id) {
+        return service.getAssignment(id);
+    }
+
+    @PutMapping("/{id}")
+    public BookingAssignmentResponseDTO updateAssignment(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody BookingAssignmentRequestDTO request) {
+        return service.updateAssignment(id, request);
+    }
+}
