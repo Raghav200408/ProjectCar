@@ -1,0 +1,168 @@
+package com.Project.ProjectC.service;
+
+import com.Project.ProjectC.entity.*;
+import com.Project.ProjectC.model.BookingInspectionRequestDTO;
+import com.Project.ProjectC.model.BookingInspectionResponseDTO;
+import com.Project.ProjectC.repository.*;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.OffsetDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class BookingInspectionService {
+    private final BookingInspectionRepository inspections;
+    private final BookingRepository bookings;
+    private final InspectionChecklistRepository checklists;
+    private final TechnicianProfileRepository technicians;
+    private final BookingAssignmentRepository assignments;
+
+    @Transactional
+    public BookingInspectionResponseDTO create(BookingInspectionRequestDTO request) {
+        Booking booking = booking(request.getBookingId());
+        InspectionChecklist checklist = checklist(request.getChecklistId());
+        TechnicianProfile technician = technician(request.getTechnicianProfileId());
+        validateChecklistMatchesBooking(booking, checklist);
+        if (!assignments.existsByBooking_IdAndTechnicianProfile_Id(
+                booking.getId(), technician.getId())) {
+            throw badRequest("Technician must be assigned to the booking before inspection.");
+        }
+
+        BookingInspection inspection = new BookingInspection();
+        inspection.setBooking(booking);
+        inspection.setChecklist(checklist);
+        inspection.setTechnicianProfile(technician);
+        apply(inspection, request);
+        return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BookingInspectionResponseDTO> list(
+            Long bookingId,
+            Long checklistId,
+            Long technicianProfileId,
+            String status,
+            int page,
+            int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        return inspections.search(
+                        bookingId, checklistId, technicianProfileId, status, pageable)
+                .map(BookingInspectionResponseDTO::new);
+    }
+
+    @Transactional(readOnly = true)
+    public BookingInspectionResponseDTO get(Long id) {
+        return new BookingInspectionResponseDTO(
+                inspections.findDetailedById(id)
+                        .orElseThrow(() -> notFound("Booking inspection not found.")));
+    }
+
+    @Transactional
+    public BookingInspectionResponseDTO update(
+            Long id, BookingInspectionRequestDTO request) {
+        BookingInspection inspection =
+                inspections.findForUpdate(id)
+                        .orElseThrow(() -> notFound("Booking inspection not found."));
+        if (!inspection.getBooking().getId().equals(request.getBookingId())
+                || !inspection.getChecklist().getId().equals(request.getChecklistId())
+                || !inspection.getTechnicianProfile().getId()
+                        .equals(request.getTechnicianProfileId())) {
+            throw badRequest(
+                    "Booking, checklist, and technician cannot be changed through this API.");
+        }
+        apply(inspection, request);
+        return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
+    }
+
+    private void apply(BookingInspection inspection, BookingInspectionRequestDTO request) {
+        String status = request.getStatus() == null ? inspection.getStatus() : request.getStatus();
+        inspection.setStatus(status);
+        inspection.setOverallNotes(clean(request.getOverallNotes()));
+
+        if ("in_progress".equals(status) || "completed".equals(status)) {
+            if (request.getStartedAt() != null) inspection.setStartedAt(request.getStartedAt());
+            if (inspection.getStartedAt() == null) inspection.setStartedAt(OffsetDateTime.now());
+        } else if (request.getStartedAt() != null) {
+            throw badRequest("Started time is valid only for in-progress or completed inspections.");
+        }
+
+        if ("completed".equals(status)) {
+            if (request.getCompletedAt() != null) {
+                inspection.setCompletedAt(request.getCompletedAt());
+            }
+            if (inspection.getCompletedAt() == null) {
+                inspection.setCompletedAt(OffsetDateTime.now());
+            }
+        } else if (request.getCompletedAt() != null) {
+            throw badRequest("Completed time is valid only for completed inspections.");
+        } else {
+            inspection.setCompletedAt(null);
+        }
+
+        if (inspection.getStartedAt() != null
+                && inspection.getCompletedAt() != null
+                && inspection.getCompletedAt().isBefore(inspection.getStartedAt())) {
+            throw badRequest("Completed time cannot be earlier than started time.");
+        }
+    }
+
+    private Booking booking(Long id) {
+        Booking booking =
+                bookings.findDetailedById(id)
+                        .orElseThrow(() -> notFound("Booking not found."));
+        if ("cancelled".equals(booking.getStatus()) || "rejected".equals(booking.getStatus())) {
+            throw badRequest("Cancelled or rejected bookings cannot be inspected.");
+        }
+        return booking;
+    }
+
+    private InspectionChecklist checklist(Long id) {
+        InspectionChecklist checklist =
+                checklists.findDetailedById(id)
+                        .orElseThrow(() -> notFound("Inspection checklist not found."));
+        if (!"active".equals(checklist.getStatus())) {
+            throw badRequest("Inspection checklist must be active.");
+        }
+        return checklist;
+    }
+
+    private TechnicianProfile technician(Long id) {
+        TechnicianProfile technician =
+                technicians.findById(id).orElseThrow(() -> notFound("Technician not found."));
+        if (technician.getUser().getDeletedAt() != null
+                || !"active".equals(technician.getUser().getStatus())) {
+            throw badRequest("Technician account must be active.");
+        }
+        return technician;
+    }
+
+    private void validateChecklistMatchesBooking(
+            Booking booking, InspectionChecklist checklist) {
+        Long bookingCatalogId =
+                booking.getServiceCatalog() != null
+                        ? booking.getServiceCatalog().getId()
+                        : booking.getServiceItem().getServiceCatalog().getId();
+        if (!bookingCatalogId.equals(checklist.getServiceCatalog().getId())) {
+            throw badRequest("Checklist does not belong to the booking service catalog.");
+        }
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+}
