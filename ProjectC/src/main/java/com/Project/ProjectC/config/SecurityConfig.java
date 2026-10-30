@@ -94,6 +94,13 @@ public class SecurityConfig {
                                                 "/api/bookings/*",
                                                 "/api/bookingAssignments/*")
                                         .permitAll()
+                                        .requestMatchers(
+                                                "/api/inspectionChecklists/**",
+                                                "/api/inspectionChecklistItems/**",
+                                                "/api/bookingInspections/**",
+                                                "/api/bookingInspectionResults/**",
+                                                "/api/inspectionEvidence/**")
+                                        .permitAll()
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(
