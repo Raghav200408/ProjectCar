@@ -3,6 +3,7 @@ package com.Project.ProjectC.service;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingRequestDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
+import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.repository.*;
 
 import lombok.RequiredArgsConstructor;
@@ -91,6 +92,25 @@ public class BookingService {
                 || !Objects.equals(serviceId, request.getServiceId())) {
             throw badRequest("Booked package or service cannot be changed through this API.");
         }
+    }
+
+    @Transactional
+    public BookingResponseDTO rescheduleBooking(Long id, RescheduleBookingRequestDTO request) {
+        Booking booking = bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
+        if (!java.util.Set.of("requested", "confirmed", "assigned").contains(booking.getStatus())) {
+            throw badRequest("Only pending, confirmed, or assigned bookings can be rescheduled.");
+        }
+        if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(OffsetDateTime.now())) {
+            throw badRequest("New appointment must be in the future.");
+        }
+        if (booking.getScheduledAt() != null && booking.getScheduledAt().isEqual(request.getScheduledAt())) {
+            throw badRequest("Select a different appointment time.");
+        }
+        booking.setPreviousScheduledAt(booking.getScheduledAt());
+        booking.setScheduledAt(request.getScheduledAt());
+        booking.setRescheduledAt(OffsetDateTime.now());
+        booking.setRescheduleReason(request.getReason().trim());
+        return new BookingResponseDTO(bookings.saveAndFlush(booking));
     }
 
     private void applySelection(Booking booking, BookingRequestDTO request) {

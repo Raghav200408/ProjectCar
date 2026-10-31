@@ -30,7 +30,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             and (:vehicleId is null or b.vehicle.id = :vehicleId)
             and (:catalogId is null or b.serviceCatalog.id = :catalogId)
             and (:serviceId is null or b.serviceItem.id = :serviceId)
-            and (:status is null or b.status = :status)
+            and (:status is null or b.status = :status or (:status = 'rescheduled' and b.rescheduledAt is not null))
             """)
     Page<Booking> search(
             @Param("customerId") Long customerId,

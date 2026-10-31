@@ -101,6 +101,8 @@ public class SecurityConfig {
                                                 "/api/bookingInspectionResults/**",
                                                 "/api/inspectionEvidence/**")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
+                                        .hasRole("MANAGER")
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(
