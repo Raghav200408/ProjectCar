@@ -19,6 +19,9 @@ public class BookingResponseDTO {
     private final LocalDate preferredDate;
     private final String preferredTime;
     private final OffsetDateTime scheduledAt;
+    private final OffsetDateTime rescheduledAt;
+    private final OffsetDateTime previousScheduledAt;
+    private final String rescheduleReason;
     private final String preferredContactMethod;
     private final String customerNotes;
     private final String managerNotes;
@@ -41,6 +44,9 @@ public class BookingResponseDTO {
         preferredDate = booking.getPreferredDate();
         preferredTime = booking.getPreferredTime();
         scheduledAt = booking.getScheduledAt();
+        rescheduledAt = booking.getRescheduledAt();
+        previousScheduledAt = booking.getPreviousScheduledAt();
+        rescheduleReason = booking.getRescheduleReason();
         preferredContactMethod = booking.getPreferredContactMethod();
         customerNotes = booking.getCustomerNotes();
         managerNotes = booking.getManagerNotes();
