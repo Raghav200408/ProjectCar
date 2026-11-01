@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.OffsetDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,10 @@ public class ServiceCatalogService {
     @Transactional(readOnly = true)
     public ServiceCatalogResponseDTO getCatalog(Long id) {
         return new ServiceCatalogResponseDTO(catalog(id));
+    }
+    @Transactional(readOnly = true)
+    public Page<ServiceCatalogResponseDTO> listCatalogsForManagement(int page, int size) {
+        return catalogs.findAllForManagement(pageable(page, size)).map(ServiceCatalogResponseDTO::new);
     }
 
     @Transactional
@@ -82,6 +87,10 @@ public class ServiceCatalogService {
             throw notFound("Service not found.");
         return new ServiceResponseDTO(service);
     }
+    @Transactional(readOnly = true)
+    public Page<ServiceResponseDTO> listServicesForManagement(int page, int size) {
+        return services.findAllForManagement(pageable(page, size)).map(ServiceResponseDTO::new);
+    }
 
     @Transactional
     public ServiceResponseDTO updateService(Long id, ServiceRequestDTO request) {
@@ -99,6 +108,35 @@ public class ServiceCatalogService {
         }
         applyService(service, request);
         return new ServiceResponseDTO(services.saveAndFlush(service));
+    }
+
+    @Transactional
+    public void deleteCatalog(Long id) {
+        ServiceCatalog catalog = catalogs.findForUpdate(id).orElseThrow(() -> notFound("Catalog not found."));
+        catalog.setStatus("inactive");
+        catalog.setDeletedAt(OffsetDateTime.now());
+        catalogs.saveAndFlush(catalog);
+        services.softDeleteByCatalogId(id, OffsetDateTime.now());
+    }
+
+    @Transactional
+    public void deleteService(Long id) {
+        ServiceItem item = services.findForUpdate(id).orElseThrow(() -> notFound("Service not found."));
+        item.setStatus("inactive");
+        item.setDeletedAt(OffsetDateTime.now());
+        services.saveAndFlush(item);
+    }
+    @Transactional
+    public ServiceResponseDTO restoreService(Long id) {
+        ServiceItem item = services.findForRestore(id).orElseThrow(() -> notFound("Service not found."));
+        if (item.getDeletedAt() == null && "active".equals(item.getStatus())) return new ServiceResponseDTO(item);
+        if (item.getServiceCatalog().getDeletedAt() != null || !"active".equals(item.getServiceCatalog().getStatus()))
+            throw conflict("Activate the service package before activating this service.");
+        if (services.existsByServiceCatalog_IdAndNameIgnoreCaseAndDeletedAtIsNullAndIdNot(item.getServiceCatalog().getId(), item.getName(), item.getId()))
+            throw conflict("An active service with this name already exists in the package.");
+        item.setDeletedAt(null);
+        item.setStatus("active");
+        return new ServiceResponseDTO(services.saveAndFlush(item));
     }
 
     private void applyCatalog(ServiceCatalog catalog, ServiceCatalogRequestDTO request) {

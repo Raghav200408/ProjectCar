@@ -9,8 +9,12 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.time.OffsetDateTime;
 
 public interface ServiceItemRepository extends JpaRepository<ServiceItem, Long> {
+    @Modifying
+    @Query("update ServiceItem s set s.status = 'inactive', s.deletedAt = :deletedAt where s.serviceCatalog.id = :catalogId and s.deletedAt is null")
+    int softDeleteByCatalogId(@Param("catalogId") Long catalogId, @Param("deletedAt") OffsetDateTime deletedAt);
     @EntityGraph(attributePaths = "serviceCatalog")
     Optional<ServiceItem> findByIdAndDeletedAtIsNull(Long id);
 
@@ -23,6 +27,9 @@ public interface ServiceItemRepository extends JpaRepository<ServiceItem, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ServiceItem s where s.id = :id and s.deletedAt is null")
     Optional<ServiceItem> findForUpdate(@Param("id") Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ServiceItem s join fetch s.serviceCatalog where s.id = :id")
+    Optional<ServiceItem> findForRestore(@Param("id") Long id);
 
     @EntityGraph(attributePaths = "serviceCatalog")
     @Query(
@@ -37,4 +44,7 @@ public interface ServiceItemRepository extends JpaRepository<ServiceItem, Long> 
             @Param("status") String status,
             @Param("bookable") Boolean bookable,
             Pageable pageable);
+    @EntityGraph(attributePaths = "serviceCatalog")
+    @Query("select s from ServiceItem s order by s.id asc")
+    Page<ServiceItem> findAllForManagement(Pageable pageable);
 }
