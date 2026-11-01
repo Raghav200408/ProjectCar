@@ -60,11 +60,10 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.PUT, "/api/vehicles/*")
                                         .permitAll()
-                                        .requestMatchers(
-                                                HttpMethod.POST,
-                                                "/api/serviceCatalogs",
-                                                "/api/services")
-                                        .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/serviceCatalogs", "/api/services")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/serviceCatalogs/management", "/api/services/management")
+                                        .hasRole("MANAGER")
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/serviceCatalogs",
@@ -72,11 +71,12 @@ public class SecurityConfig {
                                                 "/api/services",
                                                 "/api/services/*")
                                         .permitAll()
-                                        .requestMatchers(
-                                                HttpMethod.PUT,
-                                                "/api/serviceCatalogs/*",
-                                                "/api/services/*")
-                                        .permitAll()
+                                        .requestMatchers(HttpMethod.PUT, "/api/serviceCatalogs/*", "/api/services/*")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.PUT, "/api/services/*/restore")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.DELETE, "/api/serviceCatalogs/*", "/api/services/*")
+                                        .hasRole("MANAGER")
                                         .requestMatchers(
                                                 HttpMethod.POST,
                                                 "/api/bookings",

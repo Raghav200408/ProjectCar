@@ -25,4 +25,6 @@ public interface ServiceCatalogRepository extends JpaRepository<ServiceCatalog, 
             "select c from ServiceCatalog c where c.deletedAt is null and (:status is null or"
                 + " c.status = :status)")
     Page<ServiceCatalog> search(@Param("status") String status, Pageable pageable);
+    @Query("select c from ServiceCatalog c order by c.id asc")
+    Page<ServiceCatalog> findAllForManagement(Pageable pageable);
 }

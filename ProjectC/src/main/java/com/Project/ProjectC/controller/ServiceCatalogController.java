@@ -31,6 +31,10 @@ public class ServiceCatalogController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return service.listCatalogs(status, page, size);
     }
+    @GetMapping("/serviceCatalogs/management")
+    public Page<ServiceCatalogResponseDTO> listCatalogsForManagement(@RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return service.listCatalogsForManagement(page, size);
+    }
 
     @GetMapping("/serviceCatalogs/{id}")
     public ServiceCatalogResponseDTO getCatalog(@PathVariable @Positive Long id) {
@@ -42,6 +46,10 @@ public class ServiceCatalogController {
             @PathVariable @Positive Long id, @Valid @RequestBody ServiceCatalogRequestDTO request) {
         return service.updateCatalog(id, request);
     }
+
+    @DeleteMapping("/serviceCatalogs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCatalog(@PathVariable @Positive Long id) { service.deleteCatalog(id); }
 
     @PostMapping("/services")
     public ResponseEntity<ServiceResponseDTO> createService(
@@ -58,6 +66,10 @@ public class ServiceCatalogController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return service.listServices(serviceCatalogId, status, individuallyBookable, page, size);
     }
+    @GetMapping("/services/management")
+    public Page<ServiceResponseDTO> listServicesForManagement(@RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return service.listServicesForManagement(page, size);
+    }
 
     @GetMapping("/services/{id}")
     public ServiceResponseDTO getService(@PathVariable @Positive Long id) {
@@ -69,4 +81,10 @@ public class ServiceCatalogController {
             @PathVariable @Positive Long id, @Valid @RequestBody ServiceRequestDTO request) {
         return service.updateService(id, request);
     }
+
+    @DeleteMapping("/services/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteService(@PathVariable @Positive Long id) { service.deleteService(id); }
+    @PutMapping("/services/{id}/restore")
+    public ServiceResponseDTO restoreService(@PathVariable @Positive Long id) { return service.restoreService(id); }
 }
