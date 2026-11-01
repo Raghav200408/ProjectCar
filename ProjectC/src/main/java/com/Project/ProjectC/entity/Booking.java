@@ -46,6 +46,11 @@ public class Booking {
     @Column(name = "scheduled_at")
     private OffsetDateTime scheduledAt;
 
+    private OffsetDateTime rescheduledAt;
+    private OffsetDateTime previousScheduledAt;
+    @Column(columnDefinition = "text")
+    private String rescheduleReason;
+
     @Column(name = "preferred_contact_method", nullable = false, length = 20)
     private String preferredContactMethod;
 
