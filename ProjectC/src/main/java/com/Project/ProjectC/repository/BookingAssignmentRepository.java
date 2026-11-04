@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface BookingAssignmentRepository extends JpaRepository<BookingAssignment, Long> {
@@ -16,6 +17,8 @@ public interface BookingAssignmentRepository extends JpaRepository<BookingAssign
     Optional<BookingAssignment> findDetailedById(Long id);
 
     boolean existsByBooking_IdAndTechnicianProfile_Id(Long bookingId, Long technicianProfileId);
+
+    Optional<List<BookingAssignment>> findByTechnicianProfile_Id(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
