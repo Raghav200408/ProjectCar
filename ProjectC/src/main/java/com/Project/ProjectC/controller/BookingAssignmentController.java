@@ -2,6 +2,7 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.BookingAssignmentRequestDTO;
 import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
+import com.Project.ProjectC.model.BookingAssignmentsResponseDTO;
 import com.Project.ProjectC.service.BookingAssignmentService;
 
 import jakarta.validation.Valid;
@@ -15,6 +16,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.Project.ProjectC.security.service.CustomUserDetails;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/bookingAssignments")
@@ -43,6 +46,11 @@ public class BookingAssignmentController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return service.listAssignments(
                 bookingId, technicianProfileId, managerProfileId, status, page, size);
+    }
+
+    @GetMapping("/technician/{id}")
+    public List<BookingAssignmentsResponseDTO> getAssignments(@PathVariable @Positive Long id) {
+        return service.getAssignments(id);
     }
 
     @GetMapping("/{id}")

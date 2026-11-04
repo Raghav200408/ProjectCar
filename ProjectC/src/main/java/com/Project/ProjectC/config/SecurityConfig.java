@@ -42,6 +42,7 @@ public class SecurityConfig {
                                                 "/api/users",
                                                 "/api/users/*",
                                                 "/api/users/*/manager-profile",
+                                                "/api/bookingAssignments/**",
                                                 "/api/users/*/technician-profile")
                                         .permitAll()
                                         .requestMatchers(

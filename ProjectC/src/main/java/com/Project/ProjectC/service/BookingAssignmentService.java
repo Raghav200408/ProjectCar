@@ -3,6 +3,7 @@ package com.Project.ProjectC.service;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingAssignmentRequestDTO;
 import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
+import com.Project.ProjectC.model.BookingAssignmentsResponseDTO;
 import com.Project.ProjectC.repository.*;
 
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -104,6 +109,29 @@ public class BookingAssignmentService {
         return new BookingAssignmentResponseDTO(
                 assignments.findDetailedById(id)
                         .orElseThrow(() -> notFound("Booking assignment not found.")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingAssignmentsResponseDTO> getAssignments(Long id) {
+                List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
+                        .orElseThrow(() -> notFound("Booking assignments not found."));
+                LocalDate today = LocalDate.now();
+        List<BookingAssignmentsResponseDTO> res = new ArrayList<>();
+        for(BookingAssignment book:ids)
+        {
+            if(today.equals(book.getBooking().getPreferredDate()))
+            {
+                String make = book.getBooking().getVehicle().getMake();
+                String model = book.getBooking().getVehicle().getModel();
+                String registrationNumber = book.getBooking().getVehicle().getRegistrationNumber();
+                String time = book.getBooking().getPreferredTime();
+                String service = book.getBooking().getServiceCatalog().getName();
+                String status = book.getBooking().getStatus();
+
+                res.add(new BookingAssignmentsResponseDTO(make+model,time,registrationNumber,service,status));
+            }
+        }
+        return res;
     }
 
     @Transactional
