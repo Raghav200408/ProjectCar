@@ -27,9 +27,11 @@ public class BookingAssignmentService {
     private final BookingRepository bookings;
     private final TechnicianProfileRepository technicians;
     private final ManagerProfileRepository managers;
+    private final WorkshopJobRepository workshopJobs;
+    private final WorkshopJobEventRepository workshopJobEvents;
 
     @Transactional
-    public BookingAssignmentResponseDTO createAssignment(BookingAssignmentRequestDTO request) {
+    public BookingAssignmentResponseDTO createAssignment(BookingAssignmentRequestDTO request, Long actorUserId, String actorName) {
         Booking booking =
                 bookings.findForUpdate(request.getBookingId())
                         .orElseThrow(() -> notFound("Booking not found."));
@@ -38,6 +40,9 @@ public class BookingAssignmentService {
         }
         TechnicianProfile technician = technician(request.getTechnicianProfileId());
         ManagerProfile manager = manager(request.getAssignedByManagerId());
+        if (!manager.getUser().getId().equals(actorUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only assign bookings as your manager account.");
+        }
         if (assignments.existsByBooking_IdAndTechnicianProfile_Id(
                 booking.getId(), technician.getId())) {
             throw new ResponseStatusException(
@@ -50,7 +55,34 @@ public class BookingAssignmentService {
         assignment.setAssignedByManager(manager);
         applyUpdates(assignment, request);
         syncBookingStatus(booking, assignment.getStatus());
-        return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        if ("assigned".equals(assignment.getStatus())) {
+            syncWorkshopJob(booking, technician, actorUserId, actorName, assignment.getNotes());
+        }
+        return response;
+    }
+
+    private void syncWorkshopJob(Booking booking, TechnicianProfile technician, Long actorUserId,
+            String actorName, String notes) {
+        WorkshopJob job = workshopJobs.findByBooking_Id(booking.getId()).orElse(null);
+        boolean created = job == null;
+        if (created) {
+            job = new WorkshopJob();
+            job.setReference("JOB-" + java.util.UUID.randomUUID());
+            job.setBooking(booking);
+            job.setStage("assigned");
+        }
+        job.setTechnicianProfile(technician);
+        job = workshopJobs.saveAndFlush(job);
+
+        WorkshopJobEvent event = new WorkshopJobEvent();
+        event.setJob(job);
+        event.setType(created ? "created" : "technician_assigned");
+        event.setNewStage(job.getStage());
+        event.setActorUserId(actorUserId);
+        event.setActorName(actorName);
+        event.setNotes(notes);
+        workshopJobEvents.save(event);
     }
 
     @Transactional(readOnly = true)

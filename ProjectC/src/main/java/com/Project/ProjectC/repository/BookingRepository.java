@@ -13,6 +13,19 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
+    @Query("""
+        select b from Booking b where b.status in ('confirmed', 'assigned')
+        and b.customer.deletedAt is null and b.customer.status = 'active'
+        and b.vehicle.deletedAt is null and b.vehicle.status = 'active'
+        and not exists (select j.id from WorkshopJob j where j.booking.id = b.id)
+        and (lower(b.bookingReference) like :pattern
+            or lower(concat(concat(b.customer.firstName, ' '), coalesce(b.customer.lastName, ''))) like :pattern
+            or lower(concat(concat(b.vehicle.make, ' '), b.vehicle.model)) like :pattern
+            or lower(coalesce(b.vehicle.registrationNumber, '')) like :pattern)
+        """)
+    Page<Booking> findEligibleWorkshopBookings(@Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
     Optional<Booking> findDetailedById(Long id);
 
     boolean existsByBookingReference(String bookingReference);

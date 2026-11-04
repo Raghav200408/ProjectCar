@@ -14,6 +14,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.Project.ProjectC.security.service.CustomUserDetails;
 
 import java.util.List;
 
@@ -25,8 +27,10 @@ public class BookingAssignmentController {
 
     @PostMapping
     public ResponseEntity<BookingAssignmentResponseDTO> createAssignment(
-            @Valid @RequestBody BookingAssignmentRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createAssignment(request));
+            @Valid @RequestBody BookingAssignmentRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.createAssignment(request, principal.getUserId(), principal.getUsername()));
     }
 
     @GetMapping
