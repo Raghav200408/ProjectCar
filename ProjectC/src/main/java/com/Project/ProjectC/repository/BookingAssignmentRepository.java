@@ -12,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface BookingAssignmentRepository extends JpaRepository<BookingAssignment, Long> {
+    @EntityGraph(attributePaths = {"booking", "technicianProfile", "technicianProfile.user"})
+    java.util.List<BookingAssignment> findByBooking_IdInAndStatusIn(
+            java.util.Collection<Long> bookingIds, java.util.Collection<String> statuses);
+
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
     Optional<BookingAssignment> findDetailedById(Long id);
 

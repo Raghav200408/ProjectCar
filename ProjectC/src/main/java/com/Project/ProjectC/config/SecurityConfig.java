@@ -77,11 +77,10 @@ public class SecurityConfig {
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.DELETE, "/api/serviceCatalogs/*", "/api/services/*")
                                         .hasRole("MANAGER")
-                                        .requestMatchers(
-                                                HttpMethod.POST,
-                                                "/api/bookings",
-                                                "/api/bookingAssignments")
+                                        .requestMatchers(HttpMethod.POST, "/api/bookings")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/bookingAssignments")
+                                        .hasRole("MANAGER")
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/bookings",
@@ -102,6 +101,10 @@ public class SecurityConfig {
                                                 "/api/inspectionEvidence/**")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/workshopJobs", "/api/workshopJobs/*", "/api/workshopJobs/*/events")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.POST, "/api/workshopJobs")
                                         .hasRole("MANAGER")
                                         .anyRequest()
                                         .denyAll())
