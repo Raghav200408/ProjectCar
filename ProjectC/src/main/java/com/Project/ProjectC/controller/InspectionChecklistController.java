@@ -2,7 +2,9 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.InspectionChecklistRequestDTO;
 import com.Project.ProjectC.model.InspectionChecklistResponseDTO;
+import com.Project.ProjectC.model.InspectionChecklistItemResponseDTO;
 import com.Project.ProjectC.service.InspectionChecklistService;
+import com.Project.ProjectC.service.InspectionChecklistItemService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -14,11 +16,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/inspectionChecklists")
 @RequiredArgsConstructor
 public class InspectionChecklistController {
     private final InspectionChecklistService service;
+    private final InspectionChecklistItemService itemService;
 
     @PostMapping
     public ResponseEntity<InspectionChecklistResponseDTO> create(
@@ -39,6 +44,15 @@ public class InspectionChecklistController {
     @GetMapping("/{id}")
     public InspectionChecklistResponseDTO get(@PathVariable @Positive Long id) {
         return service.get(id);
+    }
+
+    /** Gets every checklist item mapped to the requested checklist. */
+    @GetMapping("/{checklistId}/items")
+    public List<InspectionChecklistItemResponseDTO> listItems(
+            @PathVariable @Positive Long checklistId,
+            @RequestParam(required = false)
+                    @Pattern(regexp = "active|inactive") String status) {
+        return itemService.listByChecklistId(checklistId, status);
     }
 
     @PutMapping("/{id}")
