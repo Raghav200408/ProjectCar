@@ -2,10 +2,13 @@ package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.InspectionChecklist;
 import com.Project.ProjectC.entity.ServiceCatalog;
+import com.Project.ProjectC.entity.ServiceItem;
+import com.Project.ProjectC.model.InspectionChecklistWithItemsResponseDTO;
 import com.Project.ProjectC.model.InspectionChecklistRequestDTO;
 import com.Project.ProjectC.model.InspectionChecklistResponseDTO;
 import com.Project.ProjectC.repository.InspectionChecklistRepository;
 import com.Project.ProjectC.repository.ServiceCatalogRepository;
+import com.Project.ProjectC.repository.ServiceItemRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,16 +18,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class InspectionChecklistService {
     private final InspectionChecklistRepository checklists;
     private final ServiceCatalogRepository catalogs;
+    private final ServiceItemRepository services;
+    private final InspectionChecklistItemService itemService;
 
     @Transactional
     public InspectionChecklistResponseDTO create(InspectionChecklistRequestDTO request) {
         InspectionChecklist checklist = new InspectionChecklist();
         checklist.setServiceCatalog(catalog(request.getServiceCatalogId()));
+        checklist.setService(service(request.getServiceId(), request.getServiceCatalogId()));
         apply(checklist, request);
         return new InspectionChecklistResponseDTO(checklists.saveAndFlush(checklist));
     }
@@ -42,6 +50,27 @@ public class InspectionChecklistService {
         return new InspectionChecklistResponseDTO(
                 checklists.findDetailedById(id)
                         .orElseThrow(() -> notFound("Inspection checklist not found.")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByCatalogId(Long catalogId) {
+        catalog(catalogId);
+        return checklists.findActiveByCatalogId(catalogId).stream()
+                .map(checklist -> new InspectionChecklistWithItemsResponseDTO(
+                        new InspectionChecklistResponseDTO(checklist),
+                        itemService.listByChecklistId(checklist.getId(), "active")))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByServiceId(Long serviceId) {
+        services.findByIdAndDeletedAtIsNull(serviceId)
+                .orElseThrow(() -> notFound("Service not found."));
+        return checklists.findActiveByServiceId(serviceId).stream()
+                .map(checklist -> new InspectionChecklistWithItemsResponseDTO(
+                        new InspectionChecklistResponseDTO(checklist),
+                        itemService.listByChecklistId(checklist.getId(), "active")))
+                .toList();
     }
 
     @Transactional
@@ -71,6 +100,16 @@ public class InspectionChecklistService {
             throw badRequest("Service catalog must be active.");
         }
         return catalog;
+    }
+
+    private ServiceItem service(Long serviceId, Long catalogId) {
+        if (serviceId == null) return null;
+        ServiceItem service = services.findByIdAndDeletedAtIsNull(serviceId)
+                .orElseThrow(() -> notFound("Service not found."));
+        if (!service.getServiceCatalog().getId().equals(catalogId)) {
+            throw badRequest("Service must belong to the selected service catalog.");
+        }
+        return service;
     }
 
     private String clean(String value) {

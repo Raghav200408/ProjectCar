@@ -10,6 +10,8 @@ import lombok.Setter;
 public class InspectionChecklistRequestDTO {
     @NotNull @Positive private Long serviceCatalogId;
 
+    @Positive private Long serviceId;
+
     @NotBlank
     @Size(max = 150)
     private String name;
