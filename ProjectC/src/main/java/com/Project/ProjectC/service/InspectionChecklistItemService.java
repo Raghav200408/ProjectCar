@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class InspectionChecklistItemService {
@@ -49,6 +51,18 @@ public class InspectionChecklistItemService {
         return new InspectionChecklistItemResponseDTO(
                 items.findDetailedById(id)
                         .orElseThrow(() -> notFound("Inspection checklist item not found.")));
+    }
+
+    /** Returns every item that belongs to one checklist, in technician display order. */
+    @Transactional(readOnly = true)
+    public List<InspectionChecklistItemResponseDTO> listByChecklistId(
+            Long checklistId, String status) {
+        if (!checklists.existsById(checklistId)) {
+            throw notFound("Inspection checklist not found.");
+        }
+        return items.findAllByChecklistId(checklistId, status).stream()
+                .map(InspectionChecklistItemResponseDTO::new)
+                .toList();
     }
 
     @Transactional

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface InspectionChecklistItemRepository
         extends JpaRepository<InspectionChecklistItem, Long> {
@@ -34,4 +35,16 @@ public interface InspectionChecklistItemRepository
             @Param("area") String area,
             @Param("status") String status,
             Pageable pageable);
+
+    @EntityGraph(attributePaths = "checklist")
+    @Query(
+            """
+            select i from InspectionChecklistItem i
+            where i.checklist.id = :checklistId
+            and (:status is null or i.status = :status)
+            order by i.displayOrder asc, i.id asc
+            """)
+    List<InspectionChecklistItem> findAllByChecklistId(
+            @Param("checklistId") Long checklistId,
+            @Param("status") String status);
 }
