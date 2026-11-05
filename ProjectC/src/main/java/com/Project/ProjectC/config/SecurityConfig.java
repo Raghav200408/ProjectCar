@@ -86,6 +86,7 @@ public class SecurityConfig {
                                                 HttpMethod.GET,
                                                 "/api/bookings",
                                                 "/api/bookings/*",
+                                                "/api/bookings/*/details",
                                                 "/api/bookingAssignments",
                                                 "/api/bookingAssignments/*")
                                         .permitAll()

@@ -1,0 +1,83 @@
+package com.Project.ProjectC.model;
+
+import com.Project.ProjectC.entity.Booking;
+import com.Project.ProjectC.entity.ServiceCatalog;
+import com.Project.ProjectC.entity.ServiceItem;
+import com.Project.ProjectC.entity.Vehicle;
+
+import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+
+@Getter
+public class BookingDetailsResponseDTO {
+    private final Long bookingId;
+    private final String bookingReference;
+    private final String bookingStatus;
+    private final String vehicleMake;
+    private final String vehicleModel;
+    private final String vehicleMakeModel;
+    private final String registrationNumber;
+    private final Short manufacturingYear;
+    private final String series;
+    private final String variant;
+    private final String colour;
+    private final String customerName;
+    private final String customerMobileNumber;
+    private final String customerConcern;
+    private final String managerConcern;
+    private final String jobServiceType;
+    private final String serviceSelectionType;
+    private final LocalDate scheduledDate;
+    private final String scheduledTime;
+    private final OffsetDateTime scheduledAt;
+    private final BigDecimal bookingPrice;
+    private final String currency;
+
+    public BookingDetailsResponseDTO(Booking booking) {
+        bookingId = booking.getId();
+        bookingReference = booking.getBookingReference();
+        bookingStatus = booking.getStatus();
+
+        Vehicle vehicle = booking.getVehicle();
+        vehicleMake = vehicle.getMake();
+        vehicleModel = vehicle.getModel();
+        vehicleMakeModel = (vehicleMake + " " + vehicleModel).trim();
+        registrationNumber = vehicle.getRegistrationNumber();
+        manufacturingYear = vehicle.getManufacturingYear();
+        series = vehicle.getSeries();
+        variant = vehicle.getVariant();
+        colour = vehicle.getColour();
+
+        customerName = java.util.stream.Stream.of(
+                        booking.getCustomer().getFirstName(), booking.getCustomer().getLastName())
+                .filter(name -> name != null && !name.isBlank())
+                .collect(java.util.stream.Collectors.joining(" "));
+        customerMobileNumber = booking.getCustomer().getPhone();
+        customerConcern = booking.getCustomerNotes();
+        managerConcern = booking.getManagerNotes();
+
+        ServiceCatalog catalog = booking.getServiceCatalog();
+        ServiceItem item = booking.getServiceItem();
+        if (item != null) {
+            jobServiceType = item.getName();
+            serviceSelectionType = "individual";
+        } else if (catalog != null) {
+            jobServiceType = catalog.getName();
+            serviceSelectionType = "package";
+        } else {
+            jobServiceType = null;
+            serviceSelectionType = null;
+        }
+
+        scheduledAt = booking.getScheduledAt();
+        scheduledDate = scheduledAt == null ? booking.getPreferredDate() : scheduledAt.toLocalDate();
+        scheduledTime = scheduledAt == null
+                ? booking.getPreferredTime()
+                : scheduledAt.toLocalTime().toString();
+        bookingPrice = booking.getBookingPrice();
+        currency = booking.getCurrency();
+    }
+}

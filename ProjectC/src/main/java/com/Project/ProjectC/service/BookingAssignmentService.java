@@ -125,10 +125,23 @@ public class BookingAssignmentService {
                 String model = book.getBooking().getVehicle().getModel();
                 String registrationNumber = book.getBooking().getVehicle().getRegistrationNumber();
                 String time = book.getBooking().getPreferredTime();
-                String service = book.getBooking().getServiceCatalog().getName();
-                String status = book.getBooking().getStatus();
+                String service = book.getBooking().getServiceItem() != null
+                        ? book.getBooking().getServiceItem().getName()
+                        : book.getBooking().getServiceCatalog().getName();
 
-                res.add(new BookingAssignmentsResponseDTO(make+model,time,registrationNumber,service,status));
+                res.add(new BookingAssignmentsResponseDTO(
+                        book.getId(),
+                        book.getBooking().getId(),
+                        book.getTechnicianProfile().getId(),
+                        book.getAssignedByManager().getId(),
+                        make + " " + model,
+                        time,
+                        registrationNumber,
+                        service,
+                        book.getStatus(),
+                        book.getBooking().getStatus(),
+                        book.getNotes(),
+                        book.getBooking().getScheduledAt()));
             }
         }
         return res;

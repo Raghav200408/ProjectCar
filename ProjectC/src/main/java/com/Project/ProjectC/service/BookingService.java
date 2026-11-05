@@ -2,6 +2,7 @@ package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingDetailsResponseDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.repository.*;
@@ -65,6 +66,13 @@ public class BookingService {
     @Transactional(readOnly = true)
     public BookingResponseDTO getBooking(Long id) {
         return new BookingResponseDTO(
+                bookings.findDetailedById(id)
+                        .orElseThrow(() -> notFound("Booking not found.")));
+    }
+
+    @Transactional(readOnly = true)
+    public BookingDetailsResponseDTO getBookingDetails(Long id) {
+        return new BookingDetailsResponseDTO(
                 bookings.findDetailedById(id)
                         .orElseThrow(() -> notFound("Booking not found.")));
     }
