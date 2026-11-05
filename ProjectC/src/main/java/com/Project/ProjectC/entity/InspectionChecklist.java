@@ -20,6 +20,10 @@ public class InspectionChecklist {
     @JoinColumn(name = "service_catalog_id", nullable = false)
     private ServiceCatalog serviceCatalog;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id")
+    private ServiceItem service;
+
     @Column(nullable = false, length = 150)
     private String name;
 

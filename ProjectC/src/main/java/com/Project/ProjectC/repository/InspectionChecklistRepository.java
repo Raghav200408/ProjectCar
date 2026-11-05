@@ -31,4 +31,12 @@ public interface InspectionChecklistRepository extends JpaRepository<InspectionC
             @Param("catalogId") Long catalogId,
             @Param("status") String status,
             Pageable pageable);
+
+    @EntityGraph(attributePaths = {"serviceCatalog", "service"})
+    @Query("select c from InspectionChecklist c where c.serviceCatalog.id = :catalogId and c.status = 'active' order by c.id asc")
+    java.util.List<InspectionChecklist> findActiveByCatalogId(@Param("catalogId") Long catalogId);
+
+    @EntityGraph(attributePaths = {"serviceCatalog", "service"})
+    @Query("select c from InspectionChecklist c where c.service.id = :serviceId and c.status = 'active' order by c.id asc")
+    java.util.List<InspectionChecklist> findActiveByServiceId(@Param("serviceId") Long serviceId);
 }
