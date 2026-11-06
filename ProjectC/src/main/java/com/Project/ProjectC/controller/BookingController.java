@@ -57,8 +57,10 @@ public class BookingController {
     }
 
     @GetMapping("/{id}/details")
-    public BookingDetailsResponseDTO getBookingDetails(@PathVariable @Positive Long id) {
-        return service.getBookingDetails(id);
+    public BookingDetailsResponseDTO getBookingDetails(
+            @PathVariable @Positive Long id,
+            @RequestParam(required = false) @Positive Long assignmentId) {
+        return service.getBookingDetails(id, assignmentId);
     }
 
     @PutMapping("/{id}/reschedule")

@@ -2,7 +2,8 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.BookingAssignmentRequestDTO;
 import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
-import com.Project.ProjectC.model.BookingAssignmentsResponseDTO;
+import com.Project.ProjectC.model.BookingAssignmentsResponse;
+import com.Project.ProjectC.model.JobHistoryResponseDTO;
 import com.Project.ProjectC.service.BookingAssignmentService;
 
 import jakarta.validation.Valid;
@@ -14,10 +15,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.Project.ProjectC.security.service.CustomUserDetails;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/bookingAssignments")
@@ -49,8 +52,20 @@ public class BookingAssignmentController {
     }
 
     @GetMapping("/technician/{id}")
-    public List<BookingAssignmentsResponseDTO> getAssignments(@PathVariable @Positive Long id) {
+    public List<BookingAssignmentsResponse> getAssignments(@PathVariable @Positive Long id) {
         return service.getAssignments(id);
+    }
+
+    @GetMapping("/history")
+    public Page<JobHistoryResponseDTO> getJobHistory(
+            @RequestParam @Positive Long technicianProfileId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false)
+                    @Pattern(regexp = "(?i)assigned|accepted|rejected|in[_ ]progress|completed|cancelled") String status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(100) int size) {
+        return service.getJobHistory(technicianProfileId, from, to, status, page, size);
     }
 
     @GetMapping("/{id}")

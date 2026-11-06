@@ -24,6 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class BookingService {
     private final BookingRepository bookings;
+    private final BookingAssignmentRepository assignments;
     private final UserRepository users;
     private final VehicleRepository vehicles;
     private final ServiceCatalogRepository catalogs;
@@ -71,10 +72,20 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public BookingDetailsResponseDTO getBookingDetails(Long id) {
+    public BookingDetailsResponseDTO getBookingDetails(Long id, Long assignmentId) {
+        Booking booking = bookings.findDetailedById(id)
+                .orElseThrow(() -> notFound("Booking not found."));
+
+        BookingAssignment assignment = assignmentId == null
+                ? assignments.findFirstByBooking_IdOrderByAssignedAtDesc(id).orElse(null)
+                : assignments.findDetailedById(assignmentId)
+                        .orElseThrow(() -> notFound("Booking assignment not found."));
+        if (assignment != null && !booking.getId().equals(assignment.getBooking().getId())) {
+            throw badRequest("Booking assignment does not belong to this booking.");
+        }
+
         return new BookingDetailsResponseDTO(
-                bookings.findDetailedById(id)
-                        .orElseThrow(() -> notFound("Booking not found.")));
+                booking, assignment == null ? null : assignment.getNotes());
     }
 
     @Transactional

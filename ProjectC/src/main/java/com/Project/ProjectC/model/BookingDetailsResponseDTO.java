@@ -36,7 +36,7 @@ public class BookingDetailsResponseDTO {
     private final BigDecimal bookingPrice;
     private final String currency;
 
-    public BookingDetailsResponseDTO(Booking booking) {
+    public BookingDetailsResponseDTO(Booking booking, String assignmentManagerNotes) {
         bookingId = booking.getId();
         bookingReference = booking.getBookingReference();
         bookingStatus = booking.getStatus();
@@ -57,7 +57,7 @@ public class BookingDetailsResponseDTO {
                 .collect(java.util.stream.Collectors.joining(" "));
         customerMobileNumber = booking.getCustomer().getPhone();
         customerConcern = booking.getCustomerNotes();
-        managerConcern = booking.getManagerNotes();
+        managerConcern = assignmentManagerNotes;
 
         ServiceCatalog catalog = booking.getServiceCatalog();
         ServiceItem item = booking.getServiceItem();
