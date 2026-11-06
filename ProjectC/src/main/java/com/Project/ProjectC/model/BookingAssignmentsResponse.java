@@ -1,0 +1,17 @@
+package com.Project.ProjectC.model;
+
+import java.time.OffsetDateTime;
+
+public interface BookingAssignmentsResponse {
+    Long assignmentId();
+    Long bookingId();
+    Long technicianProfileId();
+    Long assignedByManagerId();
+    String vehicle();
+    String time();
+    String registrationNumber();
+    String assignmentStatus();
+    String bookingStatus();
+    String notes();
+    OffsetDateTime scheduledAt();
+}

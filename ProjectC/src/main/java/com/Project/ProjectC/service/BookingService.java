@@ -2,6 +2,7 @@ package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingDetailsResponseDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.repository.*;
@@ -23,6 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class BookingService {
     private final BookingRepository bookings;
+    private final BookingAssignmentRepository assignments;
     private final UserRepository users;
     private final VehicleRepository vehicles;
     private final ServiceCatalogRepository catalogs;
@@ -67,6 +69,23 @@ public class BookingService {
         return new BookingResponseDTO(
                 bookings.findDetailedById(id)
                         .orElseThrow(() -> notFound("Booking not found.")));
+    }
+
+    @Transactional(readOnly = true)
+    public BookingDetailsResponseDTO getBookingDetails(Long id, Long assignmentId) {
+        Booking booking = bookings.findDetailedById(id)
+                .orElseThrow(() -> notFound("Booking not found."));
+
+        BookingAssignment assignment = assignmentId == null
+                ? assignments.findFirstByBooking_IdOrderByAssignedAtDesc(id).orElse(null)
+                : assignments.findDetailedById(assignmentId)
+                        .orElseThrow(() -> notFound("Booking assignment not found."));
+        if (assignment != null && !booking.getId().equals(assignment.getBooking().getId())) {
+            throw badRequest("Booking assignment does not belong to this booking.");
+        }
+
+        return new BookingDetailsResponseDTO(
+                booking, assignment == null ? null : assignment.getNotes());
     }
 
     @Transactional

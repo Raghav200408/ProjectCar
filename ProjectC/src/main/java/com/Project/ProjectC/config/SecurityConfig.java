@@ -7,6 +7,7 @@ import com.Project.ProjectC.security.service.CustomUserDetailsService;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 public class SecurityConfig {
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
@@ -43,7 +45,8 @@ public class SecurityConfig {
                                                 "/api/users/*",
                                                 "/api/users/*/manager-profile",
                                                 "/api/bookingAssignments/**",
-                                                "/api/users/*/technician-profile")
+                                                "/api/users/*/technician-profile",
+                                                "/api/bookingAssignments/history")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.PUT,
@@ -86,6 +89,7 @@ public class SecurityConfig {
                                                 HttpMethod.GET,
                                                 "/api/bookings",
                                                 "/api/bookings/*",
+                                                "/api/bookings/*/details",
                                                 "/api/bookingAssignments",
                                                 "/api/bookingAssignments/*")
                                         .permitAll()

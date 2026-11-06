@@ -6,19 +6,27 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface BookingAssignmentRepository extends JpaRepository<BookingAssignment, Long> {
+public interface BookingAssignmentRepository
+        extends JpaRepository<BookingAssignment, Long>, JpaSpecificationExecutor<BookingAssignment> {
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "technicianProfile.user"})
     java.util.List<BookingAssignment> findByBooking_IdInAndStatusIn(
             java.util.Collection<Long> bookingIds, java.util.Collection<String> statuses);
 
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
     Optional<BookingAssignment> findDetailedById(Long id);
+
+    @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
+    Optional<BookingAssignment> findFirstByBooking_IdOrderByAssignedAtDesc(Long bookingId);
 
     boolean existsByBooking_IdAndTechnicianProfile_Id(Long bookingId, Long technicianProfileId);
 
@@ -44,4 +52,5 @@ public interface BookingAssignmentRepository extends JpaRepository<BookingAssign
             @Param("managerId") Long managerId,
             @Param("status") String status,
             Pageable pageable);
+
 }

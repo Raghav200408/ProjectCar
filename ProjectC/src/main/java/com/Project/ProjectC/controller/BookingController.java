@@ -1,6 +1,7 @@
 package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingDetailsResponseDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.service.BookingService;
@@ -53,6 +54,13 @@ public class BookingController {
     @GetMapping("/{id}")
     public BookingResponseDTO getBooking(@PathVariable @Positive Long id) {
         return service.getBooking(id);
+    }
+
+    @GetMapping("/{id}/details")
+    public BookingDetailsResponseDTO getBookingDetails(
+            @PathVariable @Positive Long id,
+            @RequestParam(required = false) @Positive Long assignmentId) {
+        return service.getBookingDetails(id, assignmentId);
     }
 
     @PutMapping("/{id}/reschedule")

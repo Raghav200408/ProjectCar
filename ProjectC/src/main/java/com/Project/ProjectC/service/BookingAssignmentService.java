@@ -3,12 +3,16 @@ package com.Project.ProjectC.service;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingAssignmentRequestDTO;
 import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
-import com.Project.ProjectC.model.BookingAssignmentsResponseDTO;
+import com.Project.ProjectC.model.BookingAssignmentsResponse;
+import com.Project.ProjectC.model.BookingAssignmentsResponseWithServiceDTO;
+import com.Project.ProjectC.model.BookingAssignmentsWithCatalogueResponseDTO;
+import com.Project.ProjectC.model.JobHistoryResponseDTO;
 import com.Project.ProjectC.repository.*;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,9 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.List;
+import java.util.ArrayList;
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 @RequiredArgsConstructor
@@ -105,6 +110,41 @@ public class BookingAssignmentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<JobHistoryResponseDTO> getJobHistory(
+            Long technicianProfileId, LocalDate fromDate, LocalDate toDate,
+            String status, int page, int size) {
+        if (technicianProfileId == null) {
+            throw badRequest("Technician profile ID is required.");
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw badRequest("fromDate must be on or before toDate.");
+        }
+        String normalizedStatus = status == null
+                ? null
+                : status.trim().toLowerCase().replace(' ', '_');
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
+        Specification<BookingAssignment> filters = (root, query, criteria) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(criteria.equal(
+                    root.get("technicianProfile").get("id"), technicianProfileId));
+            var assignedAt = root.<OffsetDateTime>get("assignedAt");
+            var assignedDate = criteria.function("date", LocalDate.class, assignedAt);
+            if (fromDate != null) {
+                predicates.add(criteria.greaterThanOrEqualTo(assignedDate, fromDate));
+            }
+            if (toDate != null) {
+                predicates.add(criteria.lessThanOrEqualTo(assignedDate, toDate));
+            }
+            if (normalizedStatus != null) {
+                predicates.add(criteria.equal(root.get("status"), normalizedStatus));
+            }
+            return criteria.and(predicates.toArray(Predicate[]::new));
+        };
+        return assignments.findAll(filters, pageable)
+                .map(JobHistoryResponseDTO::new);
+    }
+
+    @Transactional(readOnly = true)
     public BookingAssignmentResponseDTO getAssignment(Long id) {
         return new BookingAssignmentResponseDTO(
                 assignments.findDetailedById(id)
@@ -112,23 +152,50 @@ public class BookingAssignmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookingAssignmentsResponseDTO> getAssignments(Long id) {
-                List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
-                        .orElseThrow(() -> notFound("Booking assignments not found."));
-                LocalDate today = LocalDate.now();
-        List<BookingAssignmentsResponseDTO> res = new ArrayList<>();
-        for(BookingAssignment book:ids)
-        {
-            if(today.equals(book.getBooking().getPreferredDate()))
-            {
-                String make = book.getBooking().getVehicle().getMake();
-                String model = book.getBooking().getVehicle().getModel();
-                String registrationNumber = book.getBooking().getVehicle().getRegistrationNumber();
-                String time = book.getBooking().getPreferredTime();
-                String service = book.getBooking().getServiceCatalog().getName();
-                String status = book.getBooking().getStatus();
+    public List<BookingAssignmentsResponse> getAssignments(Long id) {
+        List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
+                .orElseThrow(() -> notFound("Booking assignments not found."));
+        LocalDate today = LocalDate.now();
+        List<BookingAssignmentsResponse> res = new ArrayList<>();
+        for (BookingAssignment assignment : ids) {
+            Booking booking = assignment.getBooking();
+            if (!today.equals(booking.getPreferredDate())) {
+                continue;
+            }
 
-                res.add(new BookingAssignmentsResponseDTO(make+model,time,registrationNumber,service,status));
+            String vehicle = booking.getVehicle().getMake() + " " + booking.getVehicle().getModel();
+            String time = booking.getPreferredTime();
+            String registrationNumber = booking.getVehicle().getRegistrationNumber();
+            if (booking.getServiceItem() != null) {
+                res.add(new BookingAssignmentsResponseWithServiceDTO(
+                        assignment.getId(),
+                        booking.getId(),
+                        assignment.getTechnicianProfile().getId(),
+                        assignment.getAssignedByManager().getId(),
+                        vehicle,
+                        time,
+                        registrationNumber,
+                        booking.getServiceItem().getName(),
+                        String.valueOf(booking.getServiceItem().getId()),
+                        assignment.getStatus(),
+                        booking.getStatus(),
+                        assignment.getNotes(),
+                        booking.getScheduledAt()));
+            } else if (booking.getServiceCatalog() != null) {
+                res.add(new BookingAssignmentsWithCatalogueResponseDTO(
+                        assignment.getId(),
+                        booking.getId(),
+                        assignment.getTechnicianProfile().getId(),
+                        assignment.getAssignedByManager().getId(),
+                        vehicle,
+                        time,
+                        registrationNumber,
+                        booking.getServiceCatalog().getName(),
+                        String.valueOf(booking.getServiceCatalog().getId()),
+                        assignment.getStatus(),
+                        booking.getStatus(),
+                        assignment.getNotes(),
+                        booking.getScheduledAt()));
             }
         }
         return res;
