@@ -3,6 +3,7 @@ package com.Project.ProjectC.controller;
 import com.Project.ProjectC.model.InspectionChecklistRequestDTO;
 import com.Project.ProjectC.model.InspectionChecklistResponseDTO;
 import com.Project.ProjectC.model.InspectionChecklistItemResponseDTO;
+import com.Project.ProjectC.model.InspectionChecklistWithItemsResponseDTO;
 import com.Project.ProjectC.service.InspectionChecklistService;
 import com.Project.ProjectC.service.InspectionChecklistItemService;
 
@@ -44,6 +45,18 @@ public class InspectionChecklistController {
     @GetMapping("/{id}")
     public InspectionChecklistResponseDTO get(@PathVariable @Positive Long id) {
         return service.get(id);
+    }
+
+    @GetMapping("/by-service-catalog/{serviceCatalogId}/with-items")
+    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByCatalog(
+            @PathVariable @Positive Long serviceCatalogId) {
+        return service.listWithItemsByCatalogId(serviceCatalogId);
+    }
+
+    @GetMapping("/by-service/{serviceId}/with-items")
+    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByService(
+            @PathVariable @Positive Long serviceId) {
+        return service.listWithItemsByServiceId(serviceId);
     }
 
     /** Gets every checklist item mapped to the requested checklist. */
