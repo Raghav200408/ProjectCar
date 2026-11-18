@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
@@ -23,9 +25,9 @@ public class BookingController {
     private final BookingService service;
 
     @PostMapping
-    public ResponseEntity<BookingResponseDTO> createBooking(
+    public ResponseEntity<List<BookingResponseDTO>> createBooking(
             @Valid @RequestBody BookingRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createBooking(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createBookings(request));
     }
 
     @GetMapping

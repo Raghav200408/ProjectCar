@@ -2,6 +2,7 @@ package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.BookingRequestDTO;
+import com.Project.ProjectC.model.BookingSelectionDTO;
 import com.Project.ProjectC.model.BookingDetailsResponseDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
@@ -18,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -48,6 +50,32 @@ public class BookingService {
         applySelection(booking, request);
         applyUpdates(booking, request);
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
+    }
+
+    @Transactional
+    public List<BookingResponseDTO> createBookings(BookingRequestDTO request) {
+        List<BookingSelectionDTO> selections = request.getItems();
+        if (selections == null || selections.isEmpty()) {
+            BookingSelectionDTO selection = new BookingSelectionDTO();
+            selection.setServiceCatalogId(request.getServiceCatalogId());
+            selection.setServiceId(request.getServiceId());
+            selections = List.of(selection);
+        }
+        return selections.stream().map(item -> {
+            BookingRequestDTO single = new BookingRequestDTO();
+            single.setCustomerId(request.getCustomerId());
+            single.setVehicleId(request.getVehicleId());
+            single.setServiceCatalogId(item.getServiceCatalogId());
+            single.setServiceId(item.getServiceId());
+            single.setPreferredDate(request.getPreferredDate());
+            single.setPreferredTime(request.getPreferredTime());
+            single.setPreferredContactMethod(request.getPreferredContactMethod());
+            single.setCustomerNotes(request.getCustomerNotes());
+            single.setScheduledAt(request.getScheduledAt());
+            single.setCurrency(request.getCurrency());
+            single.setStatus(request.getStatus());
+            return createBooking(single);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
