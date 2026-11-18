@@ -23,6 +23,9 @@ public class ServiceCatalog {
     @Column(columnDefinition = "text")
     private String description;
 
+    @Column(name = "image_url", columnDefinition = "text")
+    private String imageUrl;
+
     @Column(name = "package_price", precision = 12, scale = 2)
     private BigDecimal packagePrice;
 

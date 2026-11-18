@@ -23,6 +23,9 @@ public class ServiceItem {
     @Column(columnDefinition = "text")
     private String description;
 
+    @Column(name = "image_url", columnDefinition = "text")
+    private String imageUrl;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "service_catalog_id", nullable = false)
     private ServiceCatalog serviceCatalog;

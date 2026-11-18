@@ -15,6 +15,8 @@ public class ServiceCatalogRequestDTO {
     private String name;
 
     private String description;
+    @Size(max = 3000000)
+    private String imageUrl;
     @Positive private Integer estimatedDurationMinutes;
 
     @Pattern(regexp = "active|inactive", message = "Status must be active or inactive")

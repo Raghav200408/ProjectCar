@@ -142,6 +142,7 @@ public class ServiceCatalogService {
     private void applyCatalog(ServiceCatalog catalog, ServiceCatalogRequestDTO request) {
         catalog.setName(request.getName().trim());
         catalog.setDescription(clean(request.getDescription()));
+        catalog.setImageUrl(clean(request.getImageUrl()));
         catalog.setPackagePrice(request.getPackagePrice());
         catalog.setEstimatedDurationMinutes(request.getEstimatedDurationMinutes());
         if (request.getCurrency() != null) catalog.setCurrency(request.getCurrency());
@@ -160,6 +161,7 @@ public class ServiceCatalogService {
         }
         service.setName(request.getName().trim());
         service.setDescription(clean(request.getDescription()));
+        service.setImageUrl(clean(request.getImageUrl()));
         service.setEstimatedDurationMinutes(request.getEstimatedDurationMinutes());
         service.setIndividuallyBookable(bookable);
         service.setIndividualPrice(request.getIndividualPrice());
