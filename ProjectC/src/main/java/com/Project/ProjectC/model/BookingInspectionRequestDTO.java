@@ -12,6 +12,7 @@ import java.time.OffsetDateTime;
 public class BookingInspectionRequestDTO {
     @NotNull @Positive private Long bookingId;
     @NotNull @Positive private Long checklistId;
+    @Positive private Long checklistItemId;
     @NotNull @Positive private Long technicianProfileId;
 
     @Pattern(
@@ -20,6 +21,12 @@ public class BookingInspectionRequestDTO {
     private String status;
 
     private String overallNotes;
+    private String imageBase64;
+    @Pattern(
+            regexp = "not_checked|good|attention_required|critical|not_applicable",
+            message = "Invalid inspection result")
+    private String result;
+    private String technicianNotes;
     private OffsetDateTime startedAt;
     private OffsetDateTime completedAt;
 }

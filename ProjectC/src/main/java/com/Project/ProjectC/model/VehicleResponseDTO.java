@@ -5,6 +5,7 @@ import com.Project.ProjectC.entity.Vehicle;
 import lombok.Getter;
 
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 
 @Getter
 public class VehicleResponseDTO {
@@ -18,6 +19,24 @@ public class VehicleResponseDTO {
     private final String series;
     private final String variant;
     private final String colour;
+    private final String vin;
+    private final LocalDate buildDate;
+    private final String engine;
+    private final Integer cylinders;
+    private final Integer capacityCC;
+    private final String fuel;
+    private final String transmission;
+    private final String driveType;
+    private final String body;
+    private final Integer frontTyreWidth;
+    private final Integer frontTyreProfile;
+    private final String frontRimSize;
+    private final Integer frontTyreLoadRating;
+    private final Integer rearTyreWidth;
+    private final Integer rearTyreProfile;
+    private final String rearRimSize;
+    private final Integer rearTyreLoadRating;
+    private final String description;
     private final String status;
     private final OffsetDateTime createdAt;
     private final OffsetDateTime updatedAt;
@@ -33,6 +52,24 @@ public class VehicleResponseDTO {
         series = vehicle.getSeries();
         variant = vehicle.getVariant();
         colour = vehicle.getColour();
+        vin = vehicle.getVin();
+        buildDate = vehicle.getBuildDate();
+        engine = vehicle.getEngine();
+        cylinders = vehicle.getCylinders();
+        capacityCC = vehicle.getCapacityCC();
+        fuel = vehicle.getFuel();
+        transmission = vehicle.getTransmission();
+        driveType = vehicle.getDriveType();
+        body = vehicle.getBody();
+        frontTyreWidth = vehicle.getFrontTyreWidth();
+        frontTyreProfile = vehicle.getFrontTyreProfile();
+        frontRimSize = vehicle.getFrontRimSize();
+        frontTyreLoadRating = vehicle.getFrontTyreLoadRating();
+        rearTyreWidth = vehicle.getRearTyreWidth();
+        rearTyreProfile = vehicle.getRearTyreProfile();
+        rearRimSize = vehicle.getRearRimSize();
+        rearTyreLoadRating = vehicle.getRearTyreLoadRating();
+        description = vehicle.getDescription();
         status = vehicle.getStatus();
         createdAt = vehicle.getCreatedAt();
         updatedAt = vehicle.getUpdatedAt();

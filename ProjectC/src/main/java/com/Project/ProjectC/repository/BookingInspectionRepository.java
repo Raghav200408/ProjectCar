@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface BookingInspectionRepository extends JpaRepository<BookingInspection, Long> {
+    boolean existsByBooking_IdAndChecklistItem_IdAndTechnicianProfile_Id(
+            Long bookingId, Long checklistItemId, Long technicianProfileId);
+
     @EntityGraph(attributePaths = {"booking", "checklist", "technicianProfile", "technicianProfile.user"})
     Optional<BookingInspection> findDetailedById(Long id);
 

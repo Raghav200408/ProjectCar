@@ -21,6 +21,7 @@ public class BookingInspectionService {
     private final BookingInspectionRepository inspections;
     private final BookingRepository bookings;
     private final InspectionChecklistRepository checklists;
+    private final InspectionChecklistItemRepository checklistItems;
     private final TechnicianProfileRepository technicians;
     private final BookingAssignmentRepository assignments;
 
@@ -28,16 +29,25 @@ public class BookingInspectionService {
     public BookingInspectionResponseDTO create(BookingInspectionRequestDTO request) {
         Booking booking = booking(request.getBookingId());
         InspectionChecklist checklist = checklist(request.getChecklistId());
+        InspectionChecklistItem checklistItem = request.getChecklistItemId() == null
+                ? null : checklistItem(request.getChecklistItemId(), checklist);
         TechnicianProfile technician = technician(request.getTechnicianProfileId());
         validateChecklistMatchesBooking(booking, checklist);
         if (!assignments.existsByBooking_IdAndTechnicianProfile_Id(
                 booking.getId(), technician.getId())) {
             throw badRequest("Technician must be assigned to the booking before inspection.");
         }
+        if (checklistItem != null && inspections.existsByBooking_IdAndChecklistItem_IdAndTechnicianProfile_Id(
+                booking.getId(), checklistItem.getId(), technician.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A booking inspection already exists for this checklist item and technician.");
+        }
 
         BookingInspection inspection = new BookingInspection();
         inspection.setBooking(booking);
         inspection.setChecklist(checklist);
+        inspection.setChecklistItem(checklistItem);
         inspection.setTechnicianProfile(technician);
         apply(inspection, request);
         return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
@@ -77,6 +87,11 @@ public class BookingInspectionService {
             throw badRequest(
                     "Booking, checklist, and technician cannot be changed through this API.");
         }
+        if (request.getChecklistItemId() != null
+                && (inspection.getChecklistItem() == null
+                        || !inspection.getChecklistItem().getId().equals(request.getChecklistItemId()))) {
+            throw badRequest("Checklist item cannot be changed through this API.");
+        }
         apply(inspection, request);
         return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
     }
@@ -84,7 +99,20 @@ public class BookingInspectionService {
     private void apply(BookingInspection inspection, BookingInspectionRequestDTO request) {
         String status = request.getStatus() == null ? inspection.getStatus() : request.getStatus();
         inspection.setStatus(status);
-        inspection.setOverallNotes(clean(request.getOverallNotes()));
+        if (request.getOverallNotes() != null) {
+            inspection.setOverallNotes(clean(request.getOverallNotes()));
+        }
+        if (request.getChecklistItemId() != null) {
+            inspection.setChecklistItem(checklistItem(
+                    request.getChecklistItemId(), inspection.getChecklist()));
+        }
+        if (request.getImageBase64() != null) {
+            inspection.setImageBase64(clean(request.getImageBase64()));
+        }
+        if (request.getResult() != null) inspection.setResult(request.getResult());
+        if (request.getTechnicianNotes() != null) {
+            inspection.setTechnicianNotes(clean(request.getTechnicianNotes()));
+        }
 
         if ("in_progress".equals(status) || "completed".equals(status)) {
             if (request.getStartedAt() != null) inspection.setStartedAt(request.getStartedAt());
@@ -131,6 +159,15 @@ public class BookingInspectionService {
             throw badRequest("Inspection checklist must be active.");
         }
         return checklist;
+    }
+
+    private InspectionChecklistItem checklistItem(Long id, InspectionChecklist checklist) {
+        InspectionChecklistItem item = checklistItems.findDetailedById(id)
+                .orElseThrow(() -> notFound("Inspection checklist item not found."));
+        if (!item.getChecklist().getId().equals(checklist.getId())) {
+            throw badRequest("Checklist item does not belong to the inspection checklist.");
+        }
+        return item;
     }
 
     private TechnicianProfile technician(Long id) {
