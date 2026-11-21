@@ -2,6 +2,7 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.VehicleRequestDTO;
 import com.Project.ProjectC.model.VehicleResponseDTO;
+import com.Project.ProjectC.model.VehicleReportRequestDTO;
 import com.Project.ProjectC.service.VehicleService;
 
 import jakarta.validation.Valid;
@@ -24,6 +25,13 @@ public class VehicleController {
     public ResponseEntity<VehicleResponseDTO> createVehicle(
             @Valid @RequestBody VehicleRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createVehicle(request));
+    }
+
+    @PostMapping("/{id}/report")
+    public VehicleResponseDTO saveVehicleReport(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody VehicleReportRequestDTO request) {
+        return service.saveVehicleReport(id, request);
     }
 
     @GetMapping

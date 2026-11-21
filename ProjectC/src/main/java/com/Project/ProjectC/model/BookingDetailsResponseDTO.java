@@ -16,6 +16,9 @@ public class BookingDetailsResponseDTO {
     private final Long bookingId;
     private final String bookingReference;
     private final String bookingStatus;
+    private final Long vehicleId;
+    private final Long serviceId;
+    private final Long serviceCatalogId;
     private final String vehicleMake;
     private final String vehicleModel;
     private final String vehicleMakeModel;
@@ -42,6 +45,7 @@ public class BookingDetailsResponseDTO {
         bookingStatus = booking.getStatus();
 
         Vehicle vehicle = booking.getVehicle();
+        vehicleId = vehicle.getId();
         vehicleMake = vehicle.getMake();
         vehicleModel = vehicle.getModel();
         vehicleMakeModel = (vehicleMake + " " + vehicleModel).trim();
@@ -61,6 +65,10 @@ public class BookingDetailsResponseDTO {
 
         ServiceCatalog catalog = booking.getServiceCatalog();
         ServiceItem item = booking.getServiceItem();
+        serviceId = item == null ? null : item.getId();
+        serviceCatalogId = catalog != null
+                ? catalog.getId()
+                : item == null ? null : item.getServiceCatalog().getId();
         if (item != null) {
             jobServiceType = item.getName();
             serviceSelectionType = "individual";

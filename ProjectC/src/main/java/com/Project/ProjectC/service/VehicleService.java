@@ -4,6 +4,7 @@ import com.Project.ProjectC.entity.User;
 import com.Project.ProjectC.entity.Vehicle;
 import com.Project.ProjectC.model.VehicleRequestDTO;
 import com.Project.ProjectC.model.VehicleResponseDTO;
+import com.Project.ProjectC.model.VehicleReportRequestDTO;
 import com.Project.ProjectC.repository.UserRepository;
 import com.Project.ProjectC.repository.VehicleRepository;
 
@@ -66,6 +67,41 @@ public class VehicleService {
         }
         customer(request.getCustomerId());
         applyUpdates(vehicle, request);
+        return new VehicleResponseDTO(vehicles.saveAndFlush(vehicle));
+    }
+
+    @Transactional
+    public VehicleResponseDTO saveVehicleReport(Long id, VehicleReportRequestDTO request) {
+        Vehicle vehicle = vehicles.findForUpdate(id)
+                .orElseThrow(() -> notFound("Vehicle not found."));
+        String registrationNumber = clean(request.getRegistrationNumber());
+        vehicle.setRegistrationNumber(registrationNumber == null
+                ? null : registrationNumber.toUpperCase(Locale.ROOT));
+        vehicle.setRegistrationRegion(clean(request.getRegistrationRegion()));
+        vehicle.setMake(request.getMake().trim());
+        vehicle.setModel(request.getModel().trim());
+        vehicle.setManufacturingYear(request.getManufacturingYear());
+        vehicle.setSeries(clean(request.getSeries()));
+        vehicle.setVariant(clean(request.getVariant()));
+        vehicle.setColour(clean(request.getColour()));
+        vehicle.setVin(clean(request.getVin()));
+        vehicle.setBuildDate(request.getBuildDate());
+        vehicle.setEngine(clean(request.getEngine()));
+        vehicle.setCylinders(request.getCylinders());
+        vehicle.setCapacityCC(request.getCapacityCC());
+        vehicle.setFuel(clean(request.getFuel()));
+        vehicle.setTransmission(clean(request.getTransmission()));
+        vehicle.setDriveType(clean(request.getDriveType()));
+        vehicle.setBody(clean(request.getBody()));
+        vehicle.setFrontTyreWidth(request.getFrontTyreWidth());
+        vehicle.setFrontTyreProfile(request.getFrontTyreProfile());
+        vehicle.setFrontRimSize(clean(request.getFrontRimSize()));
+        vehicle.setFrontTyreLoadRating(request.getFrontTyreLoadRating());
+        vehicle.setRearTyreWidth(request.getRearTyreWidth());
+        vehicle.setRearTyreProfile(request.getRearTyreProfile());
+        vehicle.setRearRimSize(clean(request.getRearRimSize()));
+        vehicle.setRearTyreLoadRating(request.getRearTyreLoadRating());
+        vehicle.setDescription(clean(request.getDescription()));
         return new VehicleResponseDTO(vehicles.saveAndFlush(vehicle));
     }
 

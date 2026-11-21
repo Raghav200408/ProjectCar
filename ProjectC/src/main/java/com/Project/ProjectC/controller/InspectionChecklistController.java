@@ -59,6 +59,11 @@ public class InspectionChecklistController {
         return service.listWithItemsByServiceId(serviceId);
     }
 
+    @GetMapping("/checklist")
+    public List<InspectionChecklistWithItemsResponseDTO> allChecklistItems() {
+        return service.listItems();
+    }
+
     /** Gets every checklist item mapped to the requested checklist. */
     @GetMapping("/{checklistId}/items")
     public List<InspectionChecklistItemResponseDTO> listItems(

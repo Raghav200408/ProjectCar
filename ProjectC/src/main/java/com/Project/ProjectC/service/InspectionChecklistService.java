@@ -73,6 +73,15 @@ public class InspectionChecklistService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<InspectionChecklistWithItemsResponseDTO> listItems() {
+        return checklists.findAll().stream()
+                .map(checklist -> new InspectionChecklistWithItemsResponseDTO(
+                        new InspectionChecklistResponseDTO(checklist),
+                        itemService.listByChecklistId(checklist.getId(), "active")))
+                .toList();
+    }
+
     @Transactional
     public InspectionChecklistResponseDTO update(
             Long id, InspectionChecklistRequestDTO request) {

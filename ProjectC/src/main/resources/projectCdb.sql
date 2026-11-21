@@ -112,16 +112,21 @@ CREATE TABLE public.booking_inspections (
     id bigint NOT NULL,
     booking_id bigint NOT NULL,
     checklist_id bigint NOT NULL,
+    checklist_item_id bigint,
     technician_profile_id bigint NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
     overall_notes text,
+    image_base64 text,
+    result character varying(30) DEFAULT 'not_checked'::character varying NOT NULL,
+    technician_notes text,
     started_at timestamp with time zone,
     completed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT booking_inspections_dates_valid CHECK (((completed_at IS NULL) OR (started_at IS NULL) OR (completed_at >= started_at))),
     CONSTRAINT booking_inspections_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('in_progress'::character varying)::text, ('completed'::character varying)::text]))),
-    CONSTRAINT booking_inspections_status_dates_valid CHECK ((((status)::text <> 'completed'::text) OR (completed_at IS NOT NULL)))
+    CONSTRAINT booking_inspections_status_dates_valid CHECK ((((status)::text <> 'completed'::text) OR (completed_at IS NOT NULL))),
+    CONSTRAINT booking_inspections_booking_item_technician_unique UNIQUE (booking_id, checklist_item_id, technician_profile_id)
 );
 
 
@@ -1152,6 +1157,14 @@ CREATE INDEX booking_inspections_checklist_id_index ON public.booking_inspection
 
 
 --
+-- TOC entry 5190 (class 1259 OID 50067)
+-- Name: booking_inspections_checklist_item_id_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX booking_inspections_checklist_item_id_index ON public.booking_inspections USING btree (checklist_item_id);
+
+
+--
 -- TOC entry 5024 (class 1259 OID 50064)
 -- Name: booking_inspections_status_index; Type: INDEX; Schema: public; Owner: postgres
 --
@@ -1428,6 +1441,15 @@ ALTER TABLE ONLY public.booking_inspections
 
 ALTER TABLE ONLY public.booking_inspections
     ADD CONSTRAINT booking_inspections_checklist_id_fk FOREIGN KEY (checklist_id) REFERENCES public.inspection_checklists(id) ON DELETE RESTRICT;
+
+
+--
+-- TOC entry 5191 (class 2606 OID 50127)
+-- Name: booking_inspections booking_inspections_checklist_item_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.booking_inspections
+    ADD CONSTRAINT booking_inspections_checklist_item_id_fk FOREIGN KEY (checklist_item_id) REFERENCES public.inspection_checklist_items(id) ON DELETE RESTRICT;
 
 
 --

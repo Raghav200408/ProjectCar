@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -46,6 +47,60 @@ public class Vehicle {
 
     @Column(nullable = false, length = 20)
     private String status = "active";
+
+    @Column(name = "vin", length = 50)
+    private String vin;
+
+    @Column(name = "build_date")
+    private LocalDate buildDate;
+
+    @Column(name = "engine", length = 150)
+    private String engine;
+
+    @Column(name = "cylinders")
+    private Integer cylinders;
+
+    @Column(name = "capacity_cc")
+    private Integer capacityCC;
+
+    @Column(name = "fuel", length = 50)
+    private String fuel;
+
+    @Column(name = "transmission", length = 100)
+    private String transmission;
+
+    @Column(name = "drive_type", length = 100)
+    private String driveType;
+
+    @Column(name = "body", length = 100)
+    private String body;
+
+    @Column(name = "front_tyre_width")
+    private Integer frontTyreWidth;
+
+    @Column(name = "front_tyre_profile")
+    private Integer frontTyreProfile;
+
+    @Column(name = "front_rim_size", length = 30)
+    private String frontRimSize;
+
+    @Column(name = "front_tyre_load_rating")
+    private Integer frontTyreLoadRating;
+
+    @Column(name = "rear_tyre_width")
+    private Integer rearTyreWidth;
+
+    @Column(name = "rear_tyre_profile")
+    private Integer rearTyreProfile;
+
+    @Column(name = "rear_rim_size", length = 30)
+    private String rearRimSize;
+
+    @Column(name = "rear_tyre_load_rating")
+    private Integer rearTyreLoadRating;
+
+    @Column(name = "description", columnDefinition = "text")
+    private String description;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
