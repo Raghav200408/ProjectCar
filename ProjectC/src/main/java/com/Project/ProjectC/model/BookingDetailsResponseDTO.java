@@ -80,11 +80,9 @@ public class BookingDetailsResponseDTO {
             serviceSelectionType = null;
         }
 
-        scheduledAt = booking.getScheduledAt();
-        scheduledDate = scheduledAt == null ? booking.getPreferredDate() : scheduledAt.toLocalDate();
-        scheduledTime = scheduledAt == null
-                ? booking.getPreferredTime()
-                : scheduledAt.toLocalTime().toString();
+        scheduledAt = null;
+        scheduledDate = booking.getPreferredDate();
+        scheduledTime = booking.getPreferredTime();
         bookingPrice = booking.getBookingPrice();
         currency = booking.getCurrency();
     }

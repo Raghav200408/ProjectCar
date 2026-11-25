@@ -26,6 +26,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, JwtUtil jwtUtil, CustomUserDetailsService users) throws Exception {
         return http.csrf(csrf -> csrf.disable())
+                .cors(cors -> {})
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
@@ -103,9 +104,7 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 "/api/inspectionChecklists/**",
                                                 "/api/inspectionChecklistItems/**",
-                                                "/api/bookingInspections/**",
-                                                "/api/bookingInspectionResults/**",
-                                                "/api/inspectionEvidence/**")
+                                                "/api/bookingInspections/**")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
                                         .hasRole("MANAGER")

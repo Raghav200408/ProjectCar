@@ -10,7 +10,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.List;
 
 @Getter
@@ -29,8 +28,6 @@ public class BookingRequestDTO {
             regexp = "^(morning|afternoon|no_preference|(?:0[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM))$",
             message = "Preferred time must be an exact time such as 09:00 AM")
     private String preferredTime;
-
-    private OffsetDateTime scheduledAt;
 
     @NotBlank
     @Pattern(

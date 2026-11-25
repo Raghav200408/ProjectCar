@@ -180,7 +180,7 @@ public class BookingAssignmentService {
                         assignment.getStatus(),
                         booking.getStatus(),
                         assignment.getNotes(),
-                        booking.getScheduledAt()));
+                        null));
             } else if (booking.getServiceCatalog() != null) {
                 res.add(new BookingAssignmentsWithCatalogueResponseDTO(
                         assignment.getId(),
@@ -195,7 +195,7 @@ public class BookingAssignmentService {
                         assignment.getStatus(),
                         booking.getStatus(),
                         assignment.getNotes(),
-                        booking.getScheduledAt()));
+                        null));
             }
         }
         return res;

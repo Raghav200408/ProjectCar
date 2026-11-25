@@ -20,6 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 import javax.swing.text.html.Option;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
@@ -74,7 +78,6 @@ public class BookingService {
             single.setPreferredTime(request.getPreferredTime());
             single.setPreferredContactMethod(request.getPreferredContactMethod());
             single.setCustomerNotes(request.getCustomerNotes());
-            single.setScheduledAt(request.getScheduledAt());
             single.setCurrency(request.getCurrency());
             single.setStatus(request.getStatus());
             return createBooking(single);
@@ -153,11 +156,13 @@ public class BookingService {
         if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(OffsetDateTime.now())) {
             throw badRequest("New appointment must be in the future.");
         }
-        if (booking.getScheduledAt() != null && booking.getScheduledAt().isEqual(request.getScheduledAt())) {
+        if (booking.getPreferredDate().equals(request.getScheduledAt().toLocalDate())
+                && booking.getPreferredTime().equals(formatPreferredTime(request.getScheduledAt()))) {
             throw badRequest("Select a different appointment time.");
         }
-        booking.setPreviousScheduledAt(booking.getScheduledAt());
-        booking.setScheduledAt(request.getScheduledAt());
+        booking.setPreviousScheduledAt(toScheduledAt(booking));
+        booking.setPreferredDate(request.getScheduledAt().toLocalDate());
+        booking.setPreferredTime(formatPreferredTime(request.getScheduledAt()));
         booking.setRescheduledAt(OffsetDateTime.now());
         booking.setRescheduleReason(request.getReason().trim());
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
@@ -201,7 +206,6 @@ public class BookingService {
     private void applyUpdates(Booking booking, BookingRequestDTO request) {
         booking.setPreferredDate(request.getPreferredDate());
         booking.setPreferredTime(request.getPreferredTime());
-        booking.setScheduledAt(request.getScheduledAt());
         booking.setPreferredContactMethod(request.getPreferredContactMethod());
         booking.setCustomerNotes(clean(request.getCustomerNotes()));
         booking.setManagerNotes(clean(request.getManagerNotes()));
@@ -279,6 +283,20 @@ public class BookingService {
         }
         throw new ResponseStatusException(
                 HttpStatus.CONFLICT, "Unable to generate a unique booking reference.");
+    }
+
+    private String formatPreferredTime(OffsetDateTime dateTime) {
+        return dateTime.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH));
+    }
+
+    private OffsetDateTime toScheduledAt(Booking booking) {
+        try {
+            LocalTime time = LocalTime.parse(
+                    booking.getPreferredTime(), DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH));
+            return booking.getPreferredDate().atTime(time).atZone(ZoneId.of("Asia/Kolkata")).toOffsetDateTime();
+        } catch (DateTimeParseException ex) {
+            return null;
+        }
     }
 
     private String clean(String value) {

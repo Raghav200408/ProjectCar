@@ -34,29 +34,16 @@ public class InspectionChecklistController {
 
     @GetMapping
     public Page<InspectionChecklistResponseDTO> list(
-            @RequestParam(required = false) @Positive Long serviceCatalogId,
             @RequestParam(required = false)
                     @Pattern(regexp = "active|inactive") String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.list(serviceCatalogId, status, page, size);
+        return service.list(status, page, size);
     }
 
     @GetMapping("/{id}")
     public InspectionChecklistResponseDTO get(@PathVariable @Positive Long id) {
         return service.get(id);
-    }
-
-    @GetMapping("/by-service-catalog/{serviceCatalogId}/with-items")
-    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByCatalog(
-            @PathVariable @Positive Long serviceCatalogId) {
-        return service.listWithItemsByCatalogId(serviceCatalogId);
-    }
-
-    @GetMapping("/by-service/{serviceId}/with-items")
-    public List<InspectionChecklistWithItemsResponseDTO> listWithItemsByService(
-            @PathVariable @Positive Long serviceId) {
-        return service.listWithItemsByServiceId(serviceId);
     }
 
     @GetMapping("/checklist")

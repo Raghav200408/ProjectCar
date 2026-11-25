@@ -20,9 +20,6 @@ public class InspectionChecklistItem {
     @JoinColumn(name = "checklist_id", nullable = false)
     private InspectionChecklist checklist;
 
-    @Column(nullable = false, length = 150)
-    private String area;
-
     @Column(name = "check_name", nullable = false, length = 200)
     private String checkName;
 

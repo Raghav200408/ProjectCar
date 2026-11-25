@@ -11,10 +11,6 @@ public class InspectionChecklistItemRequestDTO {
     @NotNull @Positive private Long checklistId;
 
     @NotBlank
-    @Size(max = 150)
-    private String area;
-
-    @NotBlank
     @Size(max = 200)
     private String checkName;
 

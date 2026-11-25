@@ -29,12 +29,11 @@ public class InspectionChecklistItemController {
     @GetMapping
     public Page<InspectionChecklistItemResponseDTO> list(
             @RequestParam(required = false) @Positive Long checklistId,
-            @RequestParam(required = false) @Size(max = 150) String area,
             @RequestParam(required = false)
                     @Pattern(regexp = "active|inactive") String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.list(checklistId, area, status, page, size);
+        return service.list(checklistId, status, page, size);
     }
 
     @GetMapping("/{id}")
