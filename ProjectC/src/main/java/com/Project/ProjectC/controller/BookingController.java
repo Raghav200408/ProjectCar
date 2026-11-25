@@ -1,9 +1,6 @@
 package com.Project.ProjectC.controller;
 
-import com.Project.ProjectC.model.BookingRequestDTO;
-import com.Project.ProjectC.model.BookingDetailsResponseDTO;
-import com.Project.ProjectC.model.BookingResponseDTO;
-import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
+import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.service.BookingService;
 
 import jakarta.validation.Valid;
@@ -75,5 +72,11 @@ public class BookingController {
     public BookingResponseDTO updateBooking(
             @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request) {
         return service.updateBooking(id, request);
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<String> updateBookingDetails(@PathVariable Long id, @RequestBody TechnicianBookingStatusUpdate req)
+    {
+        return service.updateStatus(id,req.status());
     }
 }

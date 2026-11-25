@@ -109,6 +109,8 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
                                         .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status")
+                                        .hasAnyRole("MANAGER","TECHNICIAN")
                                         .requestMatchers(HttpMethod.GET, "/api/workshopJobs", "/api/workshopJobs/*", "/api/workshopJobs/*/events")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.POST, "/api/workshopJobs")

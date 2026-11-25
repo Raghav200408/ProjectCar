@@ -12,14 +12,17 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.swing.text.html.Option;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -208,6 +211,19 @@ public class BookingService {
             booking.setStatus(request.getStatus());
             applyStatusTimestamps(booking, request.getStatus());
         }
+    }
+
+    public ResponseEntity<String> updateStatus(Long id,String status)
+    {
+        Optional<Booking> optionalBooking = bookings.findById(id);
+        if(optionalBooking.isEmpty())
+        {
+            return ResponseEntity.badRequest().body("Incorrect booking id provided");
+        }
+        Booking booking = optionalBooking.get();
+        booking.setStatus(status);
+        bookings.save(booking);
+        return ResponseEntity.ok("Booking status updated");
     }
 
     private void applyStatusTimestamps(Booking booking, String status) {
