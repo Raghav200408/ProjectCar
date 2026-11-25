@@ -16,19 +16,8 @@ public class InspectionChecklist {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_catalog_id", nullable = false)
-    private ServiceCatalog serviceCatalog;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_id")
-    private ServiceItem service;
-
     @Column(nullable = false, length = 150)
     private String name;
-
-    @Column(columnDefinition = "text")
-    private String description;
 
     @Column(nullable = false, length = 20)
     private String status = "active";

@@ -34,7 +34,7 @@ public class InspectionChecklistItemService {
 
     @Transactional(readOnly = true)
     public Page<InspectionChecklistItemResponseDTO> list(
-            Long checklistId, String area, String status, int page, int size) {
+            Long checklistId, String status, int page, int size) {
         Pageable pageable =
                 PageRequest.of(
                         page,
@@ -42,7 +42,7 @@ public class InspectionChecklistItemService {
                         Sort.by("checklist.id").ascending()
                                 .and(Sort.by("displayOrder").ascending())
                                 .and(Sort.by("id").ascending()));
-        return items.search(checklistId, clean(area), status, pageable)
+        return items.search(checklistId, status, pageable)
                 .map(InspectionChecklistItemResponseDTO::new);
     }
 
@@ -80,7 +80,6 @@ public class InspectionChecklistItemService {
 
     private void apply(
             InspectionChecklistItem item, InspectionChecklistItemRequestDTO request) {
-        item.setArea(request.getArea().trim());
         item.setCheckName(request.getCheckName().trim());
         item.setDescription(clean(request.getDescription()));
         item.setDisplayOrder(request.getDisplayOrder());

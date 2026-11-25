@@ -11,7 +11,6 @@ public class InspectionChecklistItemResponseDTO {
     private final Long id;
     private final Long checklistId;
     private final String checklistName;
-    private final String area;
     private final String checkName;
     private final String description;
     private final Integer displayOrder;
@@ -24,7 +23,6 @@ public class InspectionChecklistItemResponseDTO {
         id = item.getId();
         checklistId = item.getChecklist().getId();
         checklistName = item.getChecklist().getName();
-        area = item.getArea();
         checkName = item.getCheckName();
         description = item.getDescription();
         displayOrder = item.getDisplayOrder();

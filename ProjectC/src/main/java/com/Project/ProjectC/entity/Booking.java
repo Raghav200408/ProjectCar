@@ -43,9 +43,6 @@ public class Booking {
     @Column(name = "preferred_time", nullable = false, length = 20)
     private String preferredTime;
 
-    @Column(name = "scheduled_at")
-    private OffsetDateTime scheduledAt;
-
     private OffsetDateTime rescheduledAt;
     private OffsetDateTime previousScheduledAt;
     @Column(columnDefinition = "text")
