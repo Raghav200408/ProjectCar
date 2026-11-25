@@ -43,7 +43,7 @@ public class BookingResponseDTO {
         serviceId = booking.getServiceItem() == null ? null : booking.getServiceItem().getId();
         preferredDate = booking.getPreferredDate();
         preferredTime = booking.getPreferredTime();
-        scheduledAt = booking.getScheduledAt();
+        scheduledAt = null;
         rescheduledAt = booking.getRescheduledAt();
         previousScheduledAt = booking.getPreviousScheduledAt();
         rescheduleReason = booking.getRescheduleReason();

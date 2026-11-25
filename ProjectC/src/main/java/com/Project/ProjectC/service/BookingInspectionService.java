@@ -32,7 +32,6 @@ public class BookingInspectionService {
         InspectionChecklistItem checklistItem = request.getChecklistItemId() == null
                 ? null : checklistItem(request.getChecklistItemId(), checklist);
         TechnicianProfile technician = technician(request.getTechnicianProfileId());
-        validateChecklistMatchesBooking(booking, checklist);
         if (!assignments.existsByBooking_IdAndTechnicianProfile_Id(
                 booking.getId(), technician.getId())) {
             throw badRequest("Technician must be assigned to the booking before inspection.");
@@ -178,17 +177,6 @@ public class BookingInspectionService {
             throw badRequest("Technician account must be active.");
         }
         return technician;
-    }
-
-    private void validateChecklistMatchesBooking(
-            Booking booking, InspectionChecklist checklist) {
-        Long bookingCatalogId =
-                booking.getServiceCatalog() != null
-                        ? booking.getServiceCatalog().getId()
-                        : booking.getServiceItem().getServiceCatalog().getId();
-        if (!bookingCatalogId.equals(checklist.getServiceCatalog().getId())) {
-            throw badRequest("Checklist does not belong to the booking service catalog.");
-        }
     }
 
     private String clean(String value) {

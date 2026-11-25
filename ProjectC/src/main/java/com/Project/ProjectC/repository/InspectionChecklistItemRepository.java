@@ -27,12 +27,10 @@ public interface InspectionChecklistItemRepository
             """
             select i from InspectionChecklistItem i
             where (:checklistId is null or i.checklist.id = :checklistId)
-            and (:area is null or lower(i.area) = lower(:area))
             and (:status is null or i.status = :status)
             """)
     Page<InspectionChecklistItem> search(
             @Param("checklistId") Long checklistId,
-            @Param("area") String area,
             @Param("status") String status,
             Pageable pageable);
 
