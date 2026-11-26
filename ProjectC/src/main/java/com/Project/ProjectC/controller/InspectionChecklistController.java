@@ -46,19 +46,19 @@ public class InspectionChecklistController {
         return service.get(id);
     }
 
-    @GetMapping("/checklist")
-    public List<InspectionChecklistWithItemsResponseDTO> allChecklistItems() {
-        return service.listItems();
-    }
-
-    /** Gets every checklist item mapped to the requested checklist. */
-    @GetMapping("/{checklistId}/items")
-    public List<InspectionChecklistItemResponseDTO> listItems(
-            @PathVariable @Positive Long checklistId,
-            @RequestParam(required = false)
-                    @Pattern(regexp = "active|inactive") String status) {
-        return itemService.listByChecklistId(checklistId, status);
-    }
+//    @GetMapping("/checklist")
+//    public List<InspectionChecklistWithItemsResponseDTO> allChecklistItems() {
+//        return service.listItems();
+//    }
+//
+//    /** Gets every checklist item mapped to the requested checklist. */
+//    @GetMapping("/{checklistId}/items")
+//    public List<InspectionChecklistItemResponseDTO> listItems(
+//            @PathVariable @Positive Long checklistId,
+//            @RequestParam(required = false)
+//                    @Pattern(regexp = "active|inactive") String status) {
+//        return itemService.listByChecklistId(checklistId, status);
+//    }
 
     @PutMapping("/{id}")
     public InspectionChecklistResponseDTO update(
