@@ -35,16 +35,37 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> findForUpdate(@Param("id") Long id);
 
-    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
     @Query(
-            """
-            select b from Booking b
-            where (:customerId is null or b.customer.id = :customerId)
-            and (:vehicleId is null or b.vehicle.id = :vehicleId)
-            and (:catalogId is null or b.serviceCatalog.id = :catalogId)
-            and (:serviceId is null or b.serviceItem.id = :serviceId)
-            and (:status is null or b.status = :status or (:status = 'rescheduled' and b.rescheduledAt is not null))
-            """)
+            value = """
+                    select b.* from bookings b
+                    where (cast(:customerId as bigint) is null or b.customer_id = cast(:customerId as bigint))
+                    and (cast(:vehicleId as bigint) is null or b.vehicle_id = cast(:vehicleId as bigint))
+                    and (cast(:catalogId as bigint) is null or b.service_catalog_id = cast(:catalogId as bigint))
+                    and (cast(:serviceId as bigint) is null or b.service_id = cast(:serviceId as bigint))
+                    and (cast(:status as varchar) is null
+                         or b.status = cast(:status as varchar)
+                         or (cast(:status as varchar) = 'rescheduled' and b.rescheduled_at is not null))
+                    order by abs(extract(epoch from (
+                        (b.preferred_date + case lower(b.preferred_time)
+                            when 'morning' then time '09:00'
+                            when 'afternoon' then time '13:00'
+                            when 'no_preference' then time '12:00'
+                            else to_timestamp(b.preferred_time, 'HH12:MI AM')::time
+                        end)
+                        - (current_timestamp at time zone 'Asia/Kolkata')
+                    ))) asc, b.preferred_date asc, b.id asc
+                    """,
+            countQuery = """
+                    select count(*) from bookings b
+                    where (cast(:customerId as bigint) is null or b.customer_id = cast(:customerId as bigint))
+                    and (cast(:vehicleId as bigint) is null or b.vehicle_id = cast(:vehicleId as bigint))
+                    and (cast(:catalogId as bigint) is null or b.service_catalog_id = cast(:catalogId as bigint))
+                    and (cast(:serviceId as bigint) is null or b.service_id = cast(:serviceId as bigint))
+                    and (cast(:status as varchar) is null
+                         or b.status = cast(:status as varchar)
+                         or (cast(:status as varchar) = 'rescheduled' and b.rescheduled_at is not null))
+                    """,
+            nativeQuery = true)
     Page<Booking> search(
             @Param("customerId") Long customerId,
             @Param("vehicleId") Long vehicleId,

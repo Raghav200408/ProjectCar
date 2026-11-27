@@ -44,14 +44,14 @@ public class InspectionChecklistService {
                         .orElseThrow(() -> notFound("Inspection checklist not found.")));
     }
 
-    @Transactional(readOnly = true)
-    public List<InspectionChecklistWithItemsResponseDTO> listItems() {
-        return checklists.findAll().stream()
-                .map(checklist -> new InspectionChecklistWithItemsResponseDTO(
-                        new InspectionChecklistResponseDTO(checklist),
-                        itemService.listByChecklistId(checklist.getId(), "active")))
-                .toList();
-    }
+//    @Transactional(readOnly = true)
+//    public List<InspectionChecklistWithItemsResponseDTO> listItems() {
+//        return checklists.findAll().stream()
+//                .map(checklist -> new InspectionChecklistWithItemsResponseDTO(
+//                        new InspectionChecklistResponseDTO(checklist),
+//                        itemService.listByChecklistId(checklist.getId(), "active")))
+//                .toList();
+//    }
 
     @Transactional
     public InspectionChecklistResponseDTO update(

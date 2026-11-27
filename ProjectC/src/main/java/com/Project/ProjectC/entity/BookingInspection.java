@@ -39,14 +39,11 @@ public class BookingInspection {
     @Column(nullable = false, length = 20)
     private String status = "pending";
 
-    @Column(name = "overall_notes", columnDefinition = "text")
-    private String overallNotes;
-
     @Column(name = "image_base64", columnDefinition = "text")
     private String imageBase64;
 
     @Column(nullable = false, length = 30, columnDefinition = "varchar(30) default 'not_checked'")
-    private String result = "not_checked";
+    private String result;
 
     @Column(name = "technician_notes", columnDefinition = "text")
     private String technicianNotes;

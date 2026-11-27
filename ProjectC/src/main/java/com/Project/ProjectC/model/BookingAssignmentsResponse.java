@@ -13,5 +13,7 @@ public interface BookingAssignmentsResponse {
     String assignmentStatus();
     String bookingStatus();
     String notes();
+    String customerNotes();
+    String managerNotes();
     OffsetDateTime scheduledAt();
 }

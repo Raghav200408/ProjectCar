@@ -1,6 +1,8 @@
 package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.*;
+import com.Project.ProjectC.model.BookingInspectionMeasurementRequestDTO;
+import com.Project.ProjectC.model.BookingInspectionMeasurementResponseDTO;
 import com.Project.ProjectC.model.BookingInspectionRequestDTO;
 import com.Project.ProjectC.model.BookingInspectionResponseDTO;
 import com.Project.ProjectC.repository.*;
@@ -14,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +29,8 @@ public class BookingInspectionService {
     private final InspectionChecklistItemRepository checklistItems;
     private final TechnicianProfileRepository technicians;
     private final BookingAssignmentRepository assignments;
+    private final BookingInspectionMeasurementRepository measurementRows;
+    private final InspectionChecklistItemReasonRepository reasons;
 
     @Transactional
     public BookingInspectionResponseDTO create(BookingInspectionRequestDTO request) {
@@ -49,7 +56,9 @@ public class BookingInspectionService {
         inspection.setChecklistItem(checklistItem);
         inspection.setTechnicianProfile(technician);
         apply(inspection, request);
-        return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
+        BookingInspection saved = inspections.saveAndFlush(inspection);
+        replaceMeasurements(saved, request.getMeasurements());
+        return response(saved);
     }
 
     @Transactional(readOnly = true)
@@ -63,14 +72,13 @@ public class BookingInspectionService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
         return inspections.search(
                         bookingId, checklistId, technicianProfileId, status, pageable)
-                .map(BookingInspectionResponseDTO::new);
+                .map(this::response);
     }
 
     @Transactional(readOnly = true)
     public BookingInspectionResponseDTO get(Long id) {
-        return new BookingInspectionResponseDTO(
-                inspections.findDetailedById(id)
-                        .orElseThrow(() -> notFound("Booking inspection not found.")));
+        return response(inspections.findDetailedById(id)
+                .orElseThrow(() -> notFound("Booking inspection not found.")));
     }
 
     @Transactional
@@ -92,15 +100,59 @@ public class BookingInspectionService {
             throw badRequest("Checklist item cannot be changed through this API.");
         }
         apply(inspection, request);
-        return new BookingInspectionResponseDTO(inspections.saveAndFlush(inspection));
+        BookingInspection saved = inspections.saveAndFlush(inspection);
+        if (request.getMeasurements() != null) {
+            replaceMeasurements(saved, request.getMeasurements());
+        }
+        return response(saved);
+    }
+
+    private BookingInspectionResponseDTO response(BookingInspection inspection) {
+        List<BookingInspectionMeasurementResponseDTO> measurements =
+                measurementRows.findForInspection(inspection.getId()).stream()
+                        .map(BookingInspectionMeasurementResponseDTO::new)
+                        .toList();
+        return new BookingInspectionResponseDTO(inspection, measurements);
+    }
+
+    private void replaceMeasurements(
+            BookingInspection inspection,
+            List<BookingInspectionMeasurementRequestDTO> requestedMeasurements) {
+        measurementRows.deleteForInspection(inspection.getId());
+        if (requestedMeasurements == null || requestedMeasurements.isEmpty()) return;
+        if (inspection.getChecklistItem() == null) {
+            throw badRequest("Measurements require a checklist item.");
+        }
+
+        Set<Long> reasonIds = new HashSet<>();
+        List<BookingInspectionMeasurement> savedMeasurements = requestedMeasurements.stream()
+                .map(request -> {
+                    if (!reasonIds.add(request.checklistItemReasonId())) {
+                        throw badRequest("A measurable reason can appear only once per checklist item.");
+                    }
+                    InspectionChecklistItemReason reason = reasons.findById(request.checklistItemReasonId())
+                            .orElseThrow(() -> notFound("Checklist item reason not found."));
+                    if (!reason.isMeasurable()) {
+                        throw badRequest("The selected checklist item reason is not measurable.");
+                    }
+                    if (!reason.getChecklistItem().getId()
+                            .equals(inspection.getChecklistItem().getId())) {
+                        throw badRequest("Measurement reason does not belong to this checklist item.");
+                    }
+                    BookingInspectionMeasurement measurement = new BookingInspectionMeasurement();
+                    measurement.setBookingInspection(inspection);
+                    measurement.setChecklistItemReason(reason);
+                    measurement.setMeasurementValue(request.measurementValue());
+                    measurement.setMeasurementUnit(request.measurementUnit().trim());
+                    return measurement;
+                })
+                .toList();
+        measurementRows.saveAllAndFlush(savedMeasurements);
     }
 
     private void apply(BookingInspection inspection, BookingInspectionRequestDTO request) {
         String status = request.getStatus() == null ? inspection.getStatus() : request.getStatus();
         inspection.setStatus(status);
-        if (request.getOverallNotes() != null) {
-            inspection.setOverallNotes(clean(request.getOverallNotes()));
-        }
         if (request.getChecklistItemId() != null) {
             inspection.setChecklistItem(checklistItem(
                     request.getChecklistItemId(), inspection.getChecklist()));
@@ -112,7 +164,6 @@ public class BookingInspectionService {
         if (request.getTechnicianNotes() != null) {
             inspection.setTechnicianNotes(clean(request.getTechnicianNotes()));
         }
-
         if ("in_progress".equals(status) || "completed".equals(status)) {
             if (request.getStartedAt() != null) inspection.setStartedAt(request.getStartedAt());
             if (inspection.getStartedAt() == null) inspection.setStartedAt(OffsetDateTime.now());

@@ -5,6 +5,7 @@ import com.Project.ProjectC.entity.BookingInspection;
 import lombok.Getter;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Getter
 public class BookingInspectionResponseDTO {
@@ -18,16 +19,18 @@ public class BookingInspectionResponseDTO {
     private final Long technicianUserId;
     private final String technicianEmployeeCode;
     private final String status;
-    private final String overallNotes;
     private final String imageBase64;
     private final String result;
     private final String technicianNotes;
+    private final List<BookingInspectionMeasurementResponseDTO> measurements;
     private final OffsetDateTime startedAt;
     private final OffsetDateTime completedAt;
     private final OffsetDateTime createdAt;
     private final OffsetDateTime updatedAt;
 
-    public BookingInspectionResponseDTO(BookingInspection inspection) {
+    public BookingInspectionResponseDTO(
+            BookingInspection inspection,
+            List<BookingInspectionMeasurementResponseDTO> measurements) {
         id = inspection.getId();
         bookingId = inspection.getBooking().getId();
         bookingReference = inspection.getBooking().getBookingReference();
@@ -39,10 +42,10 @@ public class BookingInspectionResponseDTO {
         technicianUserId = inspection.getTechnicianProfile().getUser().getId();
         technicianEmployeeCode = inspection.getTechnicianProfile().getEmployeeCode();
         status = inspection.getStatus();
-        overallNotes = inspection.getOverallNotes();
         imageBase64 = inspection.getImageBase64();
         result = inspection.getResult();
         technicianNotes = inspection.getTechnicianNotes();
+        this.measurements = measurements;
         startedAt = inspection.getStartedAt();
         completedAt = inspection.getCompletedAt();
         createdAt = inspection.getCreatedAt();

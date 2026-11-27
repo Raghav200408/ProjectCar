@@ -46,7 +46,7 @@ public class BookingRequestDTO {
     private String currency;
 
     @Pattern(
-            regexp = "requested|confirmed|assigned|in_progress|completed|cancelled|rejected",
+            regexp = "requested|confirmed|assigned|in_progress|paused|waiting_for_parts|completed|cancelled|rejected",
             message = "Invalid booking status")
     private String status;
 

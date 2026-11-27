@@ -1,9 +1,6 @@
 package com.Project.ProjectC.controller;
 
-import com.Project.ProjectC.model.BookingRequestDTO;
-import com.Project.ProjectC.model.BookingDetailsResponseDTO;
-import com.Project.ProjectC.model.BookingResponseDTO;
-import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
+import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.service.BookingService;
 
 import jakarta.validation.Valid;
@@ -39,7 +36,7 @@ public class BookingController {
             @RequestParam(required = false)
                     @Pattern(
                             regexp =
-                                    "requested|confirmed|assigned|in_progress|completed|cancelled|rejected|rescheduled")
+                                    "requested|confirmed|assigned|in_progress|paused|waiting_for_parts|completed|cancelled|rejected|rescheduled")
                     String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -75,5 +72,12 @@ public class BookingController {
     public BookingResponseDTO updateBooking(
             @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request) {
         return service.updateBooking(id, request);
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<String> updateBookingDetails(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody TechnicianBookingStatusUpdate req) {
+        return service.updateStatus(id,req.status());
     }
 }

@@ -45,4 +45,20 @@ public interface InspectionChecklistItemRepository
     List<InspectionChecklistItem> findAllByChecklistId(
             @Param("checklistId") Long checklistId,
             @Param("status") String status);
+
+    @Query("""
+            select i from InspectionChecklistItem i
+            where i.checklist.id in :checklistIds and i.status = 'active'
+            order by i.checklist.id asc, i.displayOrder asc, i.id asc
+            """)
+    List<InspectionChecklistItem> findActiveByChecklistIds(
+            @Param("checklistIds") List<Long> checklistIds);
+
+    @EntityGraph(attributePaths = "checklist")
+    @Query("""
+            select i from InspectionChecklistItem i
+            where i.status = 'active' and i.checklist.status = 'active'
+            order by i.checklist.name asc, i.displayOrder asc, i.id asc
+            """)
+    List<InspectionChecklistItem> findAllActiveForParts();
 }

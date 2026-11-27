@@ -16,6 +16,10 @@ public class InspectionChecklist {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "inspection_id")
+    private Inspections inspections;
+
     @Column(nullable = false, length = 150)
     private String name;
 
