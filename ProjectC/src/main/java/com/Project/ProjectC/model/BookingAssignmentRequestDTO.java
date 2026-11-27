@@ -15,7 +15,7 @@ public class BookingAssignmentRequestDTO {
     @NotNull @Positive private Long assignedByManagerId;
 
     @Pattern(
-            regexp = "assigned|accepted|rejected|in_progress|completed|cancelled",
+            regexp = "assigned|accepted|rejected|in_progress|paused|completed|cancelled",
             message = "Invalid assignment status")
     private String status;
 
