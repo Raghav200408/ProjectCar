@@ -1,4 +1,5 @@
-import com.Project.ProjectC.entity.InspectionChecklistItem;
+package com.Project.ProjectC.entity;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,9 +21,9 @@ public class InspectionChecklistItemReason {
     @Column(name = "measurable", nullable = false)
     private boolean measurable;
 
-    @Column(name = "reason",nullable = false)
+    @Column(name = "reason", nullable = false, columnDefinition = "text")
     private String reason;
 
-    @Column(name = "units")
+    @Column(name = "units", columnDefinition = "text")
     private String units;
 }

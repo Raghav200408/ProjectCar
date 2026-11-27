@@ -93,7 +93,7 @@ public class BookingService {
             String status,
             int page,
             int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Pageable pageable = PageRequest.of(page, size);
         return bookings.search(customerId, vehicleId, catalogId, serviceId, status, pageable)
                 .map(BookingResponseDTO::new);
     }
@@ -226,6 +226,7 @@ public class BookingService {
         }
         Booking booking = optionalBooking.get();
         booking.setStatus(status);
+        applyStatusTimestamps(booking, status);
         bookings.save(booking);
         return ResponseEntity.ok("Booking status updated");
     }
