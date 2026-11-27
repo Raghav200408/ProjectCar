@@ -43,7 +43,7 @@ public class BookingAssignmentController {
             @RequestParam(required = false) @Positive Long managerProfileId,
             @RequestParam(required = false)
                     @Pattern(
-                            regexp = "assigned|accepted|rejected|in_progress|completed|cancelled")
+                            regexp = "assigned|accepted|rejected|in_progress|paused|completed|cancelled")
                     String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -62,7 +62,7 @@ public class BookingAssignmentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false)
-                    @Pattern(regexp = "(?i)assigned|accepted|rejected|in[_ ]progress|completed|cancelled") String status,
+                    @Pattern(regexp = "(?i)assigned|accepted|rejected|in[_ ]progress|paused|completed|cancelled") String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "100") @Min(1) @Max(100) int size) {
         return service.getJobHistory(technicianProfileId, from, to, status, page, size);
