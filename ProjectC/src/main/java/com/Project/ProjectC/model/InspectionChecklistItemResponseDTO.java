@@ -13,6 +13,7 @@ public record InspectionChecklistItemResponseDTO(Long id,
                                                  List<String>options,
                                                  List<String> measure,
                                                  List<String> units,
+                                                 List<InspectionChecklistItemReasonResponseDTO> reasons,
                                                  String status,
                                                  OffsetDateTime createdAt,
                                                  OffsetDateTime updatedAt) {

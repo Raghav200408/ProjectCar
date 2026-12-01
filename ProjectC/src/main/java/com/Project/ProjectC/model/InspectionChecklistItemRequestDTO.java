@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 
 import lombok.Getter;
 import lombok.Setter;
+import java.util.List;
 
 @Getter
 @Setter
@@ -21,4 +22,6 @@ public class InspectionChecklistItemRequestDTO {
 
     @Pattern(regexp = "active|inactive", message = "Status must be active or inactive")
     private String status;
+
+    private List<InspectionChecklistItemReasonRequestDTO> reasons;
 }

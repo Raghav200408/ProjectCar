@@ -106,11 +106,17 @@ public class SecurityConfig {
                                                 HttpMethod.PUT,
                                                 "/api/bookings/*",
                                                 "/api/bookingAssignments/*")
-                                        .permitAll()
-                                        .requestMatchers(
+                                        .permitAll()                                        .requestMatchers(
+                                                HttpMethod.GET,
                                                 "/api/inspectionChecklists/**",
                                                 "/api/inspectionChecklistItems/**",
                                                 "/api/bookingInspections/**")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                "/api/inspectionChecklists/**",
+                                                "/api/inspectionChecklistItems/**")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers("/api/bookingInspections/**")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.GET,

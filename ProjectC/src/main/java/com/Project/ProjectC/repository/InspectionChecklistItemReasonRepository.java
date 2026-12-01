@@ -10,6 +10,8 @@ import java.util.List;
 public interface InspectionChecklistItemReasonRepository
         extends JpaRepository<InspectionChecklistItemReason, Long> {
 
+    void deleteByChecklistItem_Id(Long itemId);
+
     @Query("""
             select r from InspectionChecklistItemReason r
             where r.checklistItem.id in :itemIds
