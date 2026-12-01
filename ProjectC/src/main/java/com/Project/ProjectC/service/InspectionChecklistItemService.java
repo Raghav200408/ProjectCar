@@ -39,6 +39,7 @@ public class InspectionChecklistItemService {
         item.setChecklist(checklist);
         apply(item, request);
         item = items.saveAndFlush(item);
+        replaceReasons(item, request.getReasons());
         return toResponse(item, List.of());
     }
 
@@ -95,6 +96,7 @@ public class InspectionChecklistItemService {
         }
         apply(item, request);
         item = items.saveAndFlush(item);
+        if (request.getReasons() != null) replaceReasons(item, request.getReasons());
         return toResponse(item, reasons.findByChecklistItemIds(List.of(id)));
     }
 
@@ -131,7 +133,24 @@ public class InspectionChecklistItemService {
                 item.isRequired(), options,
                 measurable.stream().map(InspectionChecklistItemReason::getReason).toList(),
                 measurable.stream().map(InspectionChecklistItemReason::getUnits).toList(),
+                itemReasons.stream().map(r -> new com.Project.ProjectC.model.InspectionChecklistItemReasonResponseDTO(
+                        r.getId(), r.getReason(), r.isMeasurable(), r.getUnits())).toList(),
                 item.getStatus(), item.getCreatedAt(), item.getUpdatedAt());
+    }
+
+    private void replaceReasons(InspectionChecklistItem item,
+            List<com.Project.ProjectC.model.InspectionChecklistItemReasonRequestDTO> requested) {
+        reasons.deleteByChecklistItem_Id(item.getId());
+        if (requested == null || requested.isEmpty()) return;
+        List<InspectionChecklistItemReason> rows = requested.stream().map(input -> {
+            InspectionChecklistItemReason row = new InspectionChecklistItemReason();
+            row.setChecklistItem(item);
+            row.setReason(input.reason().trim());
+            row.setMeasurable(input.measurable());
+            row.setUnits(input.measurable() && input.units() != null ? input.units().trim() : null);
+            return row;
+        }).toList();
+        reasons.saveAll(rows);
     }
 
     private InspectionChecklist activeChecklist(Long id) {
