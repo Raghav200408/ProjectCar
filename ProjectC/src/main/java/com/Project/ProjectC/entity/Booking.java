@@ -1,6 +1,7 @@
 package com.Project.ProjectC.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.AssertTrue;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -77,6 +78,11 @@ public class Booking {
 
     @Column(name = "completed_at")
     private OffsetDateTime completedAt;
+
+    @AssertTrue(message = "Select either a service catalog or an individual service, not both")
+    public boolean isServiceSelectionValid() {
+        return (serviceCatalog == null) != (serviceItem == null);
+    }
 
     @PrePersist
     void onCreate() {

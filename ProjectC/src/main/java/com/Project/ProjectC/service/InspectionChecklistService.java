@@ -85,15 +85,6 @@ public class InspectionChecklistService {
         return new InspectionChecklistResponseDTO(checklists.saveAndFlush(checklist));
     }
 
-    /** Soft-deletes a checklist so historical inspection rows remain valid. */
-    @Transactional
-    public void deactivate(Long id) {
-        InspectionChecklist checklist = checklists.findForUpdate(id)
-                .orElseThrow(() -> notFound("Inspection checklist not found."));
-        checklist.setStatus("inactive");
-        checklists.saveAndFlush(checklist);
-    }
-
     private InspectionChecklist checklist(Long id) {
         return checklists.findDetailedById(id)
                 .orElseThrow(() -> notFound("Inspection checklist not found."));
