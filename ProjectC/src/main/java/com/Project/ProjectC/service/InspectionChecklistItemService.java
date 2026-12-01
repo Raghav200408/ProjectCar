@@ -6,10 +6,13 @@ import com.Project.ProjectC.entity.InspectionChecklistItemReason;
 import com.Project.ProjectC.model.InspectionChecklistItemRequestDTO;
 import com.Project.ProjectC.model.InspectionChecklistItemResponseDTO;
 import com.Project.ProjectC.repository.InspectionChecklistItemReasonRepository;
+import com.Project.ProjectC.repository.BookingInspectionMeasurementRepository;
 import com.Project.ProjectC.repository.InspectionChecklistItemRepository;
 import com.Project.ProjectC.repository.InspectionChecklistRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,6 +30,7 @@ public class InspectionChecklistItemService {
     private final InspectionChecklistItemRepository items;
     private final InspectionChecklistRepository checklists;
     private final InspectionChecklistItemReasonRepository reasons;
+    private final BookingInspectionMeasurementRepository measurements;
 
     @Transactional
     public InspectionChecklistItemResponseDTO create(InspectionChecklistItemRequestDTO request) {
@@ -40,7 +44,7 @@ public class InspectionChecklistItemService {
         apply(item, request);
         item = items.saveAndFlush(item);
         replaceReasons(item, request.getReasons());
-        return toResponse(item, List.of());
+        return toResponse(item, reasons.findByChecklistItemIds(List.of(item.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -100,15 +104,6 @@ public class InspectionChecklistItemService {
         return toResponse(item, reasons.findByChecklistItemIds(List.of(id)));
     }
 
-    /** Soft-deletes an item, preserving inspection history and reason mappings. */
-    @Transactional
-    public void deactivate(Long id) {
-        InspectionChecklistItem item = items.findForUpdate(id)
-                .orElseThrow(() -> notFound("Inspection checklist item not found."));
-        item.setStatus("inactive");
-        items.saveAndFlush(item);
-    }
-
     private Map<Long, List<InspectionChecklistItemReason>> loadReasons(
             List<InspectionChecklistItem> checklistItems) {
         if (checklistItems.isEmpty()) return Map.of();
@@ -122,6 +117,7 @@ public class InspectionChecklistItemService {
 
     private InspectionChecklistItemResponseDTO toResponse(
             InspectionChecklistItem item, List<InspectionChecklistItemReason> itemReasons) {
+        itemReasons = itemReasons.stream().filter(InspectionChecklistItemReason::isActive).toList();
         List<String> options = itemReasons.stream()
                 .filter(reason -> !reason.isMeasurable())
                 .map(InspectionChecklistItemReason::getReason).toList();
@@ -140,17 +136,38 @@ public class InspectionChecklistItemService {
 
     private void replaceReasons(InspectionChecklistItem item,
             List<com.Project.ProjectC.model.InspectionChecklistItemReasonRequestDTO> requested) {
-        reasons.deleteByChecklistItem_Id(item.getId());
-        if (requested == null || requested.isEmpty()) return;
-        List<InspectionChecklistItemReason> rows = requested.stream().map(input -> {
-            InspectionChecklistItemReason row = new InspectionChecklistItemReason();
+        List<InspectionChecklistItemReason> existing = reasons.findByChecklistItemIds(List.of(item.getId()));
+        Set<Long> retained = new HashSet<>();
+        for (var input : requested == null ? List.<com.Project.ProjectC.model.InspectionChecklistItemReasonRequestDTO>of() : requested) {
+            InspectionChecklistItemReason row;
+            if (input.id() != null) {
+                row = existing.stream().filter(candidate -> input.id().equals(candidate.getId()))
+                        .findFirst().orElseThrow(() -> badRequest("Reason does not belong to this checklist item."));
+            } else {
+                row = existing.stream()
+                        .filter(candidate -> !retained.contains(candidate.getId())
+                                && candidate.getReason().equalsIgnoreCase(input.reason().trim()))
+                        .findFirst().orElseGet(InspectionChecklistItemReason::new);
+            }
+            if (row.getId() != null && !retained.add(row.getId())) {
+                throw badRequest("The same reason cannot be submitted twice.");
+            }
             row.setChecklistItem(item);
             row.setReason(input.reason().trim());
             row.setMeasurable(input.measurable());
             row.setUnits(input.measurable() && input.units() != null ? input.units().trim() : null);
-            return row;
-        }).toList();
-        reasons.saveAll(rows);
+            row.setActive(true);
+            reasons.save(row);
+        }
+        for (InspectionChecklistItemReason row : existing) {
+            if (retained.contains(row.getId())) continue;
+            if (measurements.existsByChecklistItemReason_Id(row.getId())) {
+                row.setActive(false);
+                reasons.save(row);
+            } else {
+                reasons.delete(row);
+            }
+        }
     }
 
     private InspectionChecklist activeChecklist(Long id) {

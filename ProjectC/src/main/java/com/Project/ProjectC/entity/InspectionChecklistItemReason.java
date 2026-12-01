@@ -26,4 +26,7 @@ public class InspectionChecklistItemReason {
 
     @Column(name = "units", columnDefinition = "text")
     private String units;
+
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
 }

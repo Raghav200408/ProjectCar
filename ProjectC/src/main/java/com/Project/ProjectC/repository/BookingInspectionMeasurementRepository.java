@@ -11,6 +11,8 @@ import java.util.List;
 public interface BookingInspectionMeasurementRepository
         extends JpaRepository<BookingInspectionMeasurement, Long> {
 
+    boolean existsByChecklistItemReason_Id(Long reasonId);
+
     @Query("""
             select measurement from BookingInspectionMeasurement measurement
             where measurement.bookingInspection.id = :bookingInspectionId

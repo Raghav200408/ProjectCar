@@ -67,6 +67,7 @@ public class InspectionService {
                     .map(InspectionChecklistItem::getId)
                     .toList();
             for (InspectionChecklistItemReason reason : reasons.findByChecklistItemIds(itemIds)) {
+                if (!reason.isActive()) continue;
                 reasonsByItemId.computeIfAbsent(
                         reason.getChecklistItem().getId(), ignored -> new ArrayList<>()).add(reason);
             }
