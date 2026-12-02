@@ -33,6 +33,10 @@ public interface BookingAssignmentRepository
     Optional<List<BookingAssignment>> findByTechnicianProfile_Id(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"technicianProfile"})
+    @Query("select a from BookingAssignment a where a.booking.id = :bookingId")
+    List<BookingAssignment> findAllForUpdateByBookingId(@Param("bookingId") Long bookingId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
     @Query("select a from BookingAssignment a where a.id = :id")
     Optional<BookingAssignment> findForUpdate(@Param("id") Long id);

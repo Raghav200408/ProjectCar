@@ -1,3 +1,5 @@
 package com.Project.ProjectC.model;
 
-public record InspectionSummaryResponseDTO(Long id, String name) {}
+import com.Project.ProjectC.entity.InspectionType;
+
+public record InspectionSummaryResponseDTO(Long id, String name, InspectionType type) {}

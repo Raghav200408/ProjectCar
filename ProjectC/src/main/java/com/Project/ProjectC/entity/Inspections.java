@@ -14,4 +14,7 @@ public class Inspections {
     private Long id;
     @Column(name = "name",nullable = false,unique = true)
     private String name;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false, length = 20)
+    private InspectionType type = InspectionType.inspection;
 }

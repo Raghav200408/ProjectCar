@@ -24,7 +24,7 @@ public class BookingInspectionRequestDTO {
 
     private String imageBase64;
     @Pattern(
-            regexp = "not_checked|good|attention_required|critical|suggest_upgrade|urgent_upgrade|client_concern|not_applicable",
+            regexp = "not_checked|good|attention_required|critical|suggest_upgrade|urgent_upgrade|client_concern|not_applicable|done|replaced",
             message = "Invalid inspection result")
     private String result;
     private String technicianNotes;
