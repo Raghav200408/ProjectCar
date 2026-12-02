@@ -4,6 +4,7 @@ import com.Project.ProjectC.security.filter.JwtAuthenticationFilter;
 import com.Project.ProjectC.security.jwt.JwtUtil;
 import com.Project.ProjectC.security.service.CustomUserDetailsService;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -31,7 +32,11 @@ public class SecurityConfig {
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         auth ->
-                                auth.requestMatchers(
+                                // Let error dispatches through: otherwise a 500 is forwarded to
+                                // /error without authentication and is hidden as a 401.
+                                auth.dispatcherTypeMatchers(DispatcherType.ERROR)
+                                        .permitAll()
+                                        .requestMatchers(
                                                 HttpMethod.POST,
                                                 "/api/users/register/customer",
                                                 "/api/users/register/manager",

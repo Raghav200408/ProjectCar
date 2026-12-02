@@ -22,4 +22,6 @@ public class BookingAssignmentRequestDTO {
     private String notes;
     private OffsetDateTime startedAt;
     private OffsetDateTime completedAt;
+    // true = reassign: cancel the booking's current technician assignment(s) first.
+    private Boolean replaceExisting;
 }

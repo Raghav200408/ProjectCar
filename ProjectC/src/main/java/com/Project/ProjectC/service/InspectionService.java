@@ -37,7 +37,7 @@ public class InspectionService {
         return inspections.findAll().stream()
                 .sorted((left, right) -> left.getId().compareTo(right.getId()))
                 .map(inspection -> new InspectionSummaryResponseDTO(
-                        inspection.getId(), inspection.getName()))
+                        inspection.getId(), inspection.getName(), inspection.getType()))
                 .toList();
     }
 

@@ -28,6 +28,11 @@ import jakarta.persistence.criteria.Predicate;
 @Service
 @RequiredArgsConstructor
 public class BookingAssignmentService {
+    // Assignments where a technician still holds the job.
+    private static final List<String> ACTIVE_STATUSES =
+            List.of("assigned", "accepted", "in_progress", "paused");
+    private static final List<String> ENDED_STATUSES = List.of("cancelled", "rejected");
+
     private final BookingAssignmentRepository assignments;
     private final BookingRepository bookings;
     private final TechnicianProfileRepository technicians;
@@ -48,13 +53,41 @@ public class BookingAssignmentService {
         if (!manager.getUser().getId().equals(actorUserId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only assign bookings as your manager account.");
         }
-        if (assignments.existsByBooking_IdAndTechnicianProfile_Id(
-                booking.getId(), technician.getId())) {
+        List<BookingAssignment> existing = assignments.findAllForUpdateByBookingId(booking.getId());
+        // One row per booking and technician (unique key): reuse it if that technician was removed before.
+        BookingAssignment previous = existing.stream()
+                .filter(item -> item.getTechnicianProfile().getId().equals(technician.getId()))
+                .findFirst()
+                .orElse(null);
+        if (previous != null && !ENDED_STATUSES.contains(previous.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Technician is already assigned to this booking.");
         }
 
-        BookingAssignment assignment = new BookingAssignment();
+        if (Boolean.TRUE.equals(request.getReplaceExisting())) {
+            List<BookingAssignment> current = existing.stream()
+                    .filter(item -> item != previous && ACTIVE_STATUSES.contains(item.getStatus()))
+                    .toList();
+            if (current.isEmpty()) {
+                throw badRequest("This booking has no current technician to replace.");
+            }
+            current.forEach(item -> {
+                item.setStatus("cancelled");
+                item.setCompletedAt(null);
+            });
+            assignments.saveAll(current);
+            // Work stops until the new technician starts the job.
+            if ("in_progress".equals(booking.getStatus()) || "paused".equals(booking.getStatus())) {
+                booking.setStatus("assigned");
+            }
+        }
+
+        BookingAssignment assignment = previous == null ? new BookingAssignment() : previous;
+        if (previous != null) {
+            assignment.setAssignedAt(OffsetDateTime.now());
+            assignment.setStartedAt(null);
+            assignment.setCompletedAt(null);
+        }
         assignment.setBooking(booking);
         assignment.setTechnicianProfile(technician);
         assignment.setAssignedByManager(manager);
