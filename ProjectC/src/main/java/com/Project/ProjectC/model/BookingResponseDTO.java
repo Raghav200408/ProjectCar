@@ -32,6 +32,7 @@ public class BookingResponseDTO {
     private final OffsetDateTime updatedAt;
     private final OffsetDateTime cancelledAt;
     private final OffsetDateTime completedAt;
+    private final OffsetDateTime startedAt;
 
     public BookingResponseDTO(Booking booking) {
         id = booking.getId();
@@ -57,5 +58,6 @@ public class BookingResponseDTO {
         updatedAt = booking.getUpdatedAt();
         cancelledAt = booking.getCancelledAt();
         completedAt = booking.getCompletedAt();
+        startedAt = booking.getStartedAt();
     }
 }

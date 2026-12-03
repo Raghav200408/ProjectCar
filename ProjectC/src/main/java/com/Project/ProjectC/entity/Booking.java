@@ -79,6 +79,10 @@ public class Booking {
     @Column(name = "completed_at")
     private OffsetDateTime completedAt;
 
+    // Set when the technician selects Start Job (first start of the current technician).
+    @Column(name = "started_at")
+    private OffsetDateTime startedAt;
+
     @OneToOne(mappedBy = "booking", fetch = FetchType.LAZY)
     private Invoice invoice;
 

@@ -80,6 +80,9 @@ public class BookingAssignmentService {
             if ("in_progress".equals(booking.getStatus()) || "paused".equals(booking.getStatus())) {
                 booking.setStatus("assigned");
             }
+            // The new technician's Start Job sets the times again.
+            booking.setStartedAt(null);
+            booking.setCompletedAt(null);
         }
 
         BookingAssignment assignment = previous == null ? new BookingAssignment() : previous;
@@ -195,6 +198,11 @@ public class BookingAssignmentService {
             if (!today.equals(booking.getPreferredDate())) {
                 continue;
             }
+            // Do not show the technician jobs that were taken away (reassign) or cancelled.
+            if (ENDED_STATUSES.contains(assignment.getStatus())
+                    || ENDED_STATUSES.contains(booking.getStatus())) {
+                continue;
+            }
 
             String vehicle = booking.getVehicle().getMake() + " " + booking.getVehicle().getModel();
             String time = booking.getPreferredTime();
@@ -245,8 +253,10 @@ public class BookingAssignmentService {
                 assignments.findForUpdate(id)
                         .orElseThrow(() -> notFound("Booking assignment not found."));
         validateImmutableFields(assignment, request);
+        String previousStatus = assignment.getStatus();
         applyUpdates(assignment, request);
         syncBookingStatus(assignment.getBooking(), assignment.getStatus());
+        recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
         return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
     }
 
@@ -323,6 +333,18 @@ public class BookingAssignmentService {
                 && ("requested".equals(booking.getStatus())
                         || "confirmed".equals(booking.getStatus()))) {
             booking.setStatus("assigned");
+        }
+    }
+
+    // Start Job stores bookings.started_at once (Pause / Resume do not change it).
+    // Complete Job stores bookings.completed_at; Reopen (completed -> in_progress) clears it.
+    private void recordWorkTimes(Booking booking, String previousStatus, String newStatus) {
+        if (previousStatus.equals(newStatus)) return;
+        if ("in_progress".equals(newStatus)) {
+            if (booking.getStartedAt() == null) booking.setStartedAt(OffsetDateTime.now());
+            if ("completed".equals(previousStatus)) booking.setCompletedAt(null);
+        } else if ("completed".equals(newStatus)) {
+            booking.setCompletedAt(OffsetDateTime.now());
         }
     }
 
