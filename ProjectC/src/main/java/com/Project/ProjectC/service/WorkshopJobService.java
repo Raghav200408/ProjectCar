@@ -91,7 +91,7 @@ public class WorkshopJobService {
                 (booking.getCustomer().getFirstName() + " " + Objects.toString(booking.getCustomer().getLastName(), "")).trim(),
                 booking.getVehicle().getMake() + " " + booking.getVehicle().getModel(),
                 booking.getVehicle().getRegistrationNumber(),
-                booking.getServiceCatalog() != null ? booking.getServiceCatalog().getName() : booking.getServiceItem().getName(),
+                booking.getServiceDisplayName(),
                 booking.getStatus()));
     }
 

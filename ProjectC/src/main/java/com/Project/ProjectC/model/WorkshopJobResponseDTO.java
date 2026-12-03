@@ -23,8 +23,7 @@ public class WorkshopJobResponseDTO {
         customerName = fullName(customer);
         vehicleName = booking.getVehicle().getMake() + " " + booking.getVehicle().getModel();
         registrationNumber = booking.getVehicle().getRegistrationNumber();
-        serviceName = booking.getServiceCatalog() != null ? booking.getServiceCatalog().getName()
-                : booking.getServiceItem() != null ? booking.getServiceItem().getName() : "Service";
+        serviceName = booking.getServiceDisplayName();
         checkedInAt = job.getCheckedInAt(); stageEnteredAt = job.getStageEnteredAt(); promisedAt = job.getPromisedAt();
         technicians = assignments.stream().map(assignment -> {
             TechnicianProfile profile = assignment.getTechnicianProfile();

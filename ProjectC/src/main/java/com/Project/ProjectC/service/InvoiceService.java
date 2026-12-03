@@ -92,14 +92,13 @@ public class InvoiceService {
         document.put("cgst", 9);
         document.put("sgst", 9);
         List<Map<String, Object>> lines = new ArrayList<>();
-        Map<String, Object> serviceLine = new LinkedHashMap<>();
-        serviceLine.put("description", booking.getServiceCatalog() != null
-                ? booking.getServiceCatalog().getName() : booking.getServiceItem().getName());
-        serviceLine.put("kind", "service");
-        serviceLine.put("qty", 1);
-        serviceLine.put("rate", booking.getBookingPrice() == null ? BigDecimal.ZERO : booking.getBookingPrice());
-        serviceLine.put("discount", 0);
-        lines.add(serviceLine);
+        if (booking.getServiceSelections().isEmpty()) {
+            lines.add(serviceLine(
+                    booking.getServiceDisplayName(), booking.getBookingPrice()));
+        } else {
+            booking.getServiceSelections().forEach(selection ->
+                    lines.add(serviceLine(selection.getName(), selection.getPrice())));
+        }
         for (BookingPart part : parts.findByBooking_IdOrderByCreatedAtAsc(bookingId)) {
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("kind", "part");
@@ -113,6 +112,16 @@ public class InvoiceService {
         document.put("lines", lines);
         calculate(invoice, document);
         return new InvoiceResponseDTO(invoices.saveAndFlush(invoice));
+    }
+
+    private Map<String, Object> serviceLine(String description, BigDecimal rate) {
+        Map<String, Object> line = new LinkedHashMap<>();
+        line.put("description", description);
+        line.put("kind", "service");
+        line.put("qty", 1);
+        line.put("rate", rate == null ? BigDecimal.ZERO : rate);
+        line.put("discount", 0);
+        return line;
     }
 
     @Transactional

@@ -15,11 +15,7 @@ public record JobHistoryResponseDTO(
         this(
                 assignment.getBooking().getBookingReference(),
                 assignment.getBooking().getVehicle().getMake() + " " + assignment.getBooking().getVehicle().getModel(),
-                assignment.getBooking().getServiceItem() != null
-                        ? assignment.getBooking().getServiceItem().getName()
-                        : assignment.getBooking().getServiceCatalog() != null
-                                ? assignment.getBooking().getServiceCatalog().getName()
-                                : "Service unavailable",
+                assignment.getBooking().getServiceDisplayName(),
                 assignment.getAssignedAt().toLocalDate(),
                 assignment.getStatus());
     }

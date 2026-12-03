@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.swing.text.html.Option;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -41,6 +42,12 @@ public class BookingService {
 
     @Transactional
     public BookingResponseDTO createBooking(BookingRequestDTO request) {
+        Booking booking = buildBooking(request);
+        addSelection(booking, request.getServiceCatalogId(), request.getServiceId());
+        return new BookingResponseDTO(bookings.saveAndFlush(booking));
+    }
+
+    private Booking buildBooking(BookingRequestDTO request) {
         User customer = customer(request.getCustomerId());
         Vehicle vehicle = vehicle(request.getVehicleId());
         if (!vehicle.getCustomer().getId().equals(customer.getId())) {
@@ -56,7 +63,7 @@ public class BookingService {
         booking.setVehicle(vehicle);
         applySelection(booking, request);
         applyUpdates(booking, request);
-        return new BookingResponseDTO(bookings.saveAndFlush(booking));
+        return booking;
     }
 
     @Transactional
@@ -68,20 +75,76 @@ public class BookingService {
             selection.setServiceId(request.getServiceId());
             selections = List.of(selection);
         }
-        return selections.stream().map(item -> {
-            BookingRequestDTO single = new BookingRequestDTO();
-            single.setCustomerId(request.getCustomerId());
-            single.setVehicleId(request.getVehicleId());
-            single.setServiceCatalogId(item.getServiceCatalogId());
-            single.setServiceId(item.getServiceId());
-            single.setPreferredDate(request.getPreferredDate());
-            single.setPreferredTime(request.getPreferredTime());
-            single.setPreferredContactMethod(request.getPreferredContactMethod());
-            single.setCustomerNotes(request.getCustomerNotes());
-            single.setCurrency(request.getCurrency());
-            single.setStatus(request.getStatus());
-            return createBooking(single);
-        }).toList();
+        validateUniqueSelections(selections);
+        BookingSelectionDTO first = selections.get(0);
+        BookingRequestDTO primary = copyRequestWithSelection(request, first);
+        Booking booking = buildBooking(primary);
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (BookingSelectionDTO selection : selections) {
+            total = total.add(addSelection(
+                    booking, selection.getServiceCatalogId(), selection.getServiceId()));
+        }
+        booking.setBookingPrice(total);
+        return List.of(new BookingResponseDTO(bookings.saveAndFlush(booking)));
+    }
+
+    private BookingRequestDTO copyRequestWithSelection(
+            BookingRequestDTO request, BookingSelectionDTO selection) {
+        BookingRequestDTO copy = new BookingRequestDTO();
+        copy.setCustomerId(request.getCustomerId());
+        copy.setVehicleId(request.getVehicleId());
+        copy.setServiceCatalogId(selection.getServiceCatalogId());
+        copy.setServiceId(selection.getServiceId());
+        copy.setPreferredDate(request.getPreferredDate());
+        copy.setPreferredTime(request.getPreferredTime());
+        copy.setPreferredContactMethod(request.getPreferredContactMethod());
+        copy.setCustomerNotes(request.getCustomerNotes());
+        copy.setManagerNotes(request.getManagerNotes());
+        copy.setCurrency(request.getCurrency());
+        copy.setStatus(request.getStatus());
+        return copy;
+    }
+
+    private BigDecimal addSelection(Booking booking, Long catalogId, Long serviceId) {
+        BookingServiceSelection selection = new BookingServiceSelection();
+        if (catalogId != null) {
+            ServiceCatalog catalog = catalog(catalogId);
+            if (!"active".equals(catalog.getStatus())) {
+                throw badRequest("Service catalog must be active to create a booking.");
+            }
+            selection.setServiceCatalog(catalog);
+            selection.setPrice(catalog.getPackagePrice() == null
+                    ? BigDecimal.ZERO : catalog.getPackagePrice());
+        } else if (serviceId != null) {
+            ServiceItem item = service(serviceId);
+            if (!"active".equals(item.getStatus())
+                    || !"active".equals(item.getServiceCatalog().getStatus())) {
+                throw badRequest("Service and its catalog must be active to create a booking.");
+            }
+            if (!item.isIndividuallyBookable()) {
+                throw badRequest("Selected service is not individually bookable.");
+            }
+            selection.setServiceItem(item);
+            selection.setPrice(item.getIndividualPrice() == null
+                    ? BigDecimal.ZERO : item.getIndividualPrice());
+        } else {
+            throw badRequest("Each booking item must select a service or service package.");
+        }
+        booking.addServiceSelection(selection);
+        return selection.getPrice();
+    }
+
+    private void validateUniqueSelections(List<BookingSelectionDTO> selections) {
+        long uniqueCount = selections.stream()
+                .map(item -> item.getServiceCatalogId() != null
+                        ? "catalog:" + item.getServiceCatalogId()
+                        : "service:" + item.getServiceId())
+                .distinct()
+                .count();
+        if (uniqueCount != selections.size()) {
+            throw badRequest("The same service cannot be added to a booking more than once.");
+        }
     }
 
     @Transactional(readOnly = true)

@@ -42,6 +42,7 @@ class VehicleServiceTest {
         request.setManufacturingYear((short) 2020);
         request.setRegistrationNumber(" ka01ab1234 ");
         request.setRegistrationRegion(" Karnataka ");
+        request.setImageBase64("data:image/jpeg;base64,dGVzdA==");
         return request;
     }
 
