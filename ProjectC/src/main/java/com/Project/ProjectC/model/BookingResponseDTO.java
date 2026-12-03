@@ -7,6 +7,7 @@ import lombok.Getter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Getter
 public class BookingResponseDTO {
@@ -16,6 +17,7 @@ public class BookingResponseDTO {
     private final Long vehicleId;
     private final Long serviceCatalogId;
     private final Long serviceId;
+    private final List<BookingSelectionResponseDTO> items;
     private final LocalDate preferredDate;
     private final String preferredTime;
     private final OffsetDateTime scheduledAt;
@@ -42,6 +44,9 @@ public class BookingResponseDTO {
         serviceCatalogId =
                 booking.getServiceCatalog() == null ? null : booking.getServiceCatalog().getId();
         serviceId = booking.getServiceItem() == null ? null : booking.getServiceItem().getId();
+        items = booking.getServiceSelections().stream()
+                .map(BookingSelectionResponseDTO::new)
+                .toList();
         preferredDate = booking.getPreferredDate();
         preferredTime = booking.getPreferredTime();
         scheduledAt = null;

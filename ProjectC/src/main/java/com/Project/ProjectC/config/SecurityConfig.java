@@ -129,13 +129,17 @@ public class SecurityConfig {
                                                 "/api/inspectionChecklists/**",
                                                 "/api/inspectionChecklistItems/**")
                                         .hasRole("MANAGER")
+                                        .requestMatchers(
+                                                "/api/serviceChecklists/**",
+                                                "/api/serviceChecklistItems/**")
+                                        .hasRole("MANAGER")
                                         .requestMatchers("/api/bookingInspections/**")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/inspections",
                                                 "/api/inspections/**")
-                                        .hasAnyRole("MANAGER", "TECHNICIAN")
+                                        .hasAnyRole("CUSTOMER", "MANAGER", "TECHNICIAN")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status")

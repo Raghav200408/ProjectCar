@@ -10,6 +10,7 @@ import lombok.Getter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Getter
 public class BookingDetailsResponseDTO {
@@ -38,6 +39,7 @@ public class BookingDetailsResponseDTO {
     private final OffsetDateTime scheduledAt;
     private final BigDecimal bookingPrice;
     private final String currency;
+    private final List<BookingSelectionResponseDTO> items;
 
     public BookingDetailsResponseDTO(Booking booking, String assignmentManagerNotes) {
         bookingId = booking.getId();
@@ -70,10 +72,10 @@ public class BookingDetailsResponseDTO {
                 ? catalog.getId()
                 : item == null ? null : item.getServiceCatalog().getId();
         if (item != null) {
-            jobServiceType = item.getName();
+            jobServiceType = booking.getServiceDisplayName();
             serviceSelectionType = "individual";
         } else if (catalog != null) {
-            jobServiceType = catalog.getName();
+            jobServiceType = booking.getServiceDisplayName();
             serviceSelectionType = "package";
         } else {
             jobServiceType = null;
@@ -85,5 +87,7 @@ public class BookingDetailsResponseDTO {
         scheduledTime = booking.getPreferredTime();
         bookingPrice = booking.getBookingPrice();
         currency = booking.getCurrency();
+        items = booking.getServiceSelections().stream()
+                .map(BookingSelectionResponseDTO::new).toList();
     }
 }

@@ -9,6 +9,9 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "bookings")
@@ -37,6 +40,10 @@ public class Booking {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "service_id")
     private ServiceItem serviceItem;
+
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<BookingServiceSelection> serviceSelections = new ArrayList<>();
 
     @Column(name = "preferred_date", nullable = false)
     private LocalDate preferredDate;
@@ -89,6 +96,21 @@ public class Booking {
     @AssertTrue(message = "Select either a service catalog or an individual service, not both")
     public boolean isServiceSelectionValid() {
         return (serviceCatalog == null) != (serviceItem == null);
+    }
+
+    public void addServiceSelection(BookingServiceSelection selection) {
+        selection.setBooking(this);
+        serviceSelections.add(selection);
+    }
+
+    public String getServiceDisplayName() {
+        if (!serviceSelections.isEmpty()) {
+            return serviceSelections.stream()
+                    .map(BookingServiceSelection::getName)
+                    .collect(Collectors.joining(", "));
+        }
+        if (serviceCatalog != null) return serviceCatalog.getName();
+        return serviceItem == null ? "Service" : serviceItem.getName();
     }
 
     @PrePersist

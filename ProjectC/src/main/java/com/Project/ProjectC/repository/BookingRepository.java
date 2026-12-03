@@ -12,7 +12,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
-    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
+    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem",
+            "serviceSelections", "serviceSelections.serviceCatalog", "serviceSelections.serviceItem"})
     @Query("""
         select b from Booking b where b.status in ('confirmed', 'assigned')
         and b.customer.deletedAt is null and b.customer.status = 'active'
@@ -25,13 +26,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         """)
     Page<Booking> findEligibleWorkshopBookings(@Param("pattern") String pattern, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
+    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem",
+            "serviceSelections", "serviceSelections.serviceCatalog", "serviceSelections.serviceItem"})
     Optional<Booking> findDetailedById(Long id);
 
     boolean existsByBookingReference(String bookingReference);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem"})
+    @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem",
+            "serviceSelections", "serviceSelections.serviceCatalog", "serviceSelections.serviceItem"})
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> findForUpdate(@Param("id") Long id);
 
@@ -40,8 +43,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     select b.* from bookings b
                     where (cast(:customerId as bigint) is null or b.customer_id = cast(:customerId as bigint))
                     and (cast(:vehicleId as bigint) is null or b.vehicle_id = cast(:vehicleId as bigint))
-                    and (cast(:catalogId as bigint) is null or b.service_catalog_id = cast(:catalogId as bigint))
-                    and (cast(:serviceId as bigint) is null or b.service_id = cast(:serviceId as bigint))
+                    and (cast(:catalogId as bigint) is null or exists (
+                        select 1 from booking_service_selections selection
+                        where selection.booking_id = b.id
+                          and selection.service_catalog_id = cast(:catalogId as bigint)))
+                    and (cast(:serviceId as bigint) is null or exists (
+                        select 1 from booking_service_selections selection
+                        where selection.booking_id = b.id
+                          and selection.service_id = cast(:serviceId as bigint)))
                     and (cast(:status as varchar) is null
                          or b.status = cast(:status as varchar)
                          or (cast(:status as varchar) = 'rescheduled' and b.rescheduled_at is not null))
@@ -59,8 +68,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     select count(*) from bookings b
                     where (cast(:customerId as bigint) is null or b.customer_id = cast(:customerId as bigint))
                     and (cast(:vehicleId as bigint) is null or b.vehicle_id = cast(:vehicleId as bigint))
-                    and (cast(:catalogId as bigint) is null or b.service_catalog_id = cast(:catalogId as bigint))
-                    and (cast(:serviceId as bigint) is null or b.service_id = cast(:serviceId as bigint))
+                    and (cast(:catalogId as bigint) is null or exists (
+                        select 1 from booking_service_selections selection
+                        where selection.booking_id = b.id
+                          and selection.service_catalog_id = cast(:catalogId as bigint)))
+                    and (cast(:serviceId as bigint) is null or exists (
+                        select 1 from booking_service_selections selection
+                        where selection.booking_id = b.id
+                          and selection.service_id = cast(:serviceId as bigint)))
                     and (cast(:status as varchar) is null
                          or b.status = cast(:status as varchar)
                          or (cast(:status as varchar) = 'rescheduled' and b.rescheduled_at is not null))

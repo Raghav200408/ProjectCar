@@ -95,7 +95,7 @@ public class BookingAssignmentService {
         assignment.setTechnicianProfile(technician);
         assignment.setAssignedByManager(manager);
         applyUpdates(assignment, request);
-        syncBookingStatus(booking, assignment.getStatus());
+        syncBookingStatus(booking, assignment.getStatus()d);
         BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
         if ("assigned".equals(assignment.getStatus())) {
             syncWorkshopJob(booking, technician, actorUserId, actorName, assignment.getNotes());
@@ -214,6 +214,7 @@ public class BookingAssignmentService {
                         assignment.getTechnicianProfile().getId(),
                         assignment.getAssignedByManager().getId(),
                         vehicle,
+                        booking.getPreferredDate(),
                         time,
                         registrationNumber,
                         booking.getServiceItem().getName(),
@@ -231,6 +232,7 @@ public class BookingAssignmentService {
                         assignment.getTechnicianProfile().getId(),
                         assignment.getAssignedByManager().getId(),
                         vehicle,
+                        booking.getPreferredDate(),
                         time,
                         registrationNumber,
                         booking.getServiceCatalog().getName(),
@@ -326,9 +328,20 @@ public class BookingAssignmentService {
         return manager;
     }
 
-    private void syncBookingStatus(Booking booking, String assignmentStatus) {
-        if ("in_progress".equals(assignmentStatus)) {
+    private void syncBookingStatus(Booking booking, BookingAssignment assignment) {
+        String assignmentStatus = assignment.getStatus();
+        if ("completed".equals(assignmentStatus)) {
+            boolean othersActive = assignments.findAllForUpdateByBookingId(booking.getId()).stream()
+                    .anyMatch(item -> !item.getId().equals(assignment.getId())
+                            && ACTIVE_STATUSES.contains(item.getStatus()));
+            if (!othersActive) {
+                booking.setStatus("completed");
+                if (booking.getCompletedAt() == null) booking.setCompletedAt(OffsetDateTime.now());
+                booking.setCancelledAt(null);
+            }
+        } else if ("in_progress".equals(assignmentStatus)) {
             booking.setStatus("in_progress");
+            booking.setCompletedAt(null);
         } else if (("assigned".equals(assignmentStatus) || "accepted".equals(assignmentStatus))
                 && ("requested".equals(booking.getStatus())
                         || "confirmed".equals(booking.getStatus()))) {

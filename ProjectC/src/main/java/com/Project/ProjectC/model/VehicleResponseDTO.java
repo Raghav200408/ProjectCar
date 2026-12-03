@@ -19,6 +19,7 @@ public class VehicleResponseDTO {
     private final String series;
     private final String variant;
     private final String colour;
+    private final String imageBase64;
     private final String vin;
     private final LocalDate buildDate;
     private final String engine;
@@ -28,6 +29,10 @@ public class VehicleResponseDTO {
     private final String transmission;
     private final String driveType;
     private final String body;
+    private final Integer frontRideHeightRhMm;
+    private final Integer frontRideHeightLhMm;
+    private final Integer rearRideHeightRhMm;
+    private final Integer rearRideHeightLhMm;
     private final Integer frontTyreWidth;
     private final Integer frontTyreProfile;
     private final String frontRimSize;
@@ -52,6 +57,7 @@ public class VehicleResponseDTO {
         series = vehicle.getSeries();
         variant = vehicle.getVariant();
         colour = vehicle.getColour();
+        imageBase64 = vehicle.getImageBase64();
         vin = vehicle.getVin();
         buildDate = vehicle.getBuildDate();
         engine = vehicle.getEngine();
@@ -61,6 +67,10 @@ public class VehicleResponseDTO {
         transmission = vehicle.getTransmission();
         driveType = vehicle.getDriveType();
         body = vehicle.getBody();
+        frontRideHeightRhMm = vehicle.getFrontRideHeightRhMm();
+        frontRideHeightLhMm = vehicle.getFrontRideHeightLhMm();
+        rearRideHeightRhMm = vehicle.getRearRideHeightRhMm();
+        rearRideHeightLhMm = vehicle.getRearRideHeightLhMm();
         frontTyreWidth = vehicle.getFrontTyreWidth();
         frontTyreProfile = vehicle.getFrontTyreProfile();
         frontRimSize = vehicle.getFrontRimSize();

@@ -45,6 +45,9 @@ public class Vehicle {
     @Column(length = 50)
     private String colour;
 
+    @Column(name = "image_base64", columnDefinition = "text")
+    private String imageBase64;
+
     @Column(nullable = false, length = 20)
     private String status = "active";
 
@@ -74,6 +77,18 @@ public class Vehicle {
 
     @Column(name = "body", length = 100)
     private String body;
+
+    @Column(name = "front_ride_height_rh_mm")
+    private Integer frontRideHeightRhMm;
+
+    @Column(name = "front_ride_height_lh_mm")
+    private Integer frontRideHeightLhMm;
+
+    @Column(name = "rear_ride_height_rh_mm")
+    private Integer rearRideHeightRhMm;
+
+    @Column(name = "rear_ride_height_lh_mm")
+    private Integer rearRideHeightLhMm;
 
     @Column(name = "front_tyre_width")
     private Integer frontTyreWidth;
