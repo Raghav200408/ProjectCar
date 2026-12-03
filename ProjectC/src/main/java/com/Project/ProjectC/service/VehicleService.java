@@ -33,6 +33,7 @@ public class VehicleService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer account must be active to add a vehicle.");
         }
+        requireValidVehicleImage(request.getImageBase64());
         Vehicle vehicle = new Vehicle();
         vehicle.setCustomer(customer);
         applyUpdates(vehicle, request);
@@ -93,6 +94,10 @@ public class VehicleService {
         vehicle.setTransmission(clean(request.getTransmission()));
         vehicle.setDriveType(clean(request.getDriveType()));
         vehicle.setBody(clean(request.getBody()));
+        vehicle.setFrontRideHeightRhMm(request.getFrontRideHeightRhMm());
+        vehicle.setFrontRideHeightLhMm(request.getFrontRideHeightLhMm());
+        vehicle.setRearRideHeightRhMm(request.getRearRideHeightRhMm());
+        vehicle.setRearRideHeightLhMm(request.getRearRideHeightLhMm());
         vehicle.setFrontTyreWidth(request.getFrontTyreWidth());
         vehicle.setFrontTyreProfile(request.getFrontTyreProfile());
         vehicle.setFrontRimSize(clean(request.getFrontRimSize()));
@@ -127,7 +132,30 @@ public class VehicleService {
         vehicle.setSeries(clean(request.getSeries()));
         vehicle.setVariant(clean(request.getVariant()));
         vehicle.setColour(clean(request.getColour()));
+        vehicle.setFuel(clean(request.getFuel()));
+        vehicle.setDriveType(clean(request.getDriveType()));
+        vehicle.setTransmission(clean(request.getTransmission()));
+        vehicle.setBody(clean(request.getBody()));
+        vehicle.setCapacityCC(request.getCapacityCC());
+        if (request.getImageBase64() != null && !request.getImageBase64().isBlank()) {
+            requireValidVehicleImage(request.getImageBase64());
+            vehicle.setImageBase64(request.getImageBase64().trim());
+        }
         if (request.getStatus() != null) vehicle.setStatus(request.getStatus());
+    }
+
+    private void requireValidVehicleImage(String imageBase64) {
+        if (imageBase64 == null || imageBase64.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Vehicle picture is required.");
+        }
+        String value = imageBase64.trim();
+        if (!(value.startsWith("data:image/jpeg;base64,")
+                || value.startsWith("data:image/png;base64,")
+                || value.startsWith("data:image/webp;base64,"))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Vehicle picture must be a JPEG, PNG, or WebP image.");
+        }
     }
 
     private String clean(String value) {
