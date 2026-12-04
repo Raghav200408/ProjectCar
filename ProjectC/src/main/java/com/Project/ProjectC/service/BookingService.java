@@ -190,6 +190,22 @@ public class BookingService {
         Booking booking =
                 bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
         validateImmutableFields(booking, request);
+        if (request.getItems() != null && !request.getItems().isEmpty()) {
+            if (!"completed".equals(booking.getStatus()) || !"confirmed".equals(request.getStatus()))
+                throw badRequest("Services can only be added when reopening a completed booking.");
+            boolean added = false;
+            for (BookingSelectionDTO item : request.getItems()) {
+                boolean exists = booking.getServiceSelections().stream().anyMatch(existing ->
+                        Objects.equals(existing.getServiceCatalog() == null ? null : existing.getServiceCatalog().getId(), item.getServiceCatalogId())
+                        && Objects.equals(existing.getServiceItem() == null ? null : existing.getServiceItem().getId(), item.getServiceId()));
+                if (!exists) {
+                    BigDecimal price = addSelection(booking, item.getServiceCatalogId(), item.getServiceId());
+                    booking.setBookingPrice((booking.getBookingPrice() == null ? BigDecimal.ZERO : booking.getBookingPrice()).add(price));
+                    added = true;
+                }
+            }
+            if (!added) throw badRequest("Select a new service to reopen this booking.");
+        }
         applyUpdates(booking, request);
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
     }
