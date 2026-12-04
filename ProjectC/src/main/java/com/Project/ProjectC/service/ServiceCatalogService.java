@@ -13,7 +13,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import java.time.OffsetDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +27,7 @@ public class ServiceCatalogService {
             throw conflict("Catalog name already exists.");
         ServiceCatalog catalog = new ServiceCatalog();
         applyCatalog(catalog, request);
+        if ("active".equals(catalog.getStatus())) catalog.setDeletedAt(null);
         return new ServiceCatalogResponseDTO(catalogs.saveAndFlush(catalog));
     }
 
@@ -54,6 +54,7 @@ public class ServiceCatalogService {
             throw conflict("Catalog name already exists.");
         }
         applyCatalog(catalog, request);
+        if ("active".equals(catalog.getStatus())) catalog.setDeletedAt(null);
         return new ServiceCatalogResponseDTO(catalogs.saveAndFlush(catalog));
     }
 
@@ -67,6 +68,12 @@ public class ServiceCatalogService {
         ServiceItem service = new ServiceItem();
         service.setServiceCatalog(catalog);
         applyService(service, request);
+        if ("active".equals(service.getStatus())) {
+            if (!"active".equals(service.getServiceCatalog().getStatus())
+                    || service.getServiceCatalog().getDeletedAt() != null)
+                throw conflict("Activate the package before activating this service.");
+            service.setDeletedAt(null);
+        }
         return new ServiceResponseDTO(services.saveAndFlush(service));
     }
 
@@ -96,8 +103,6 @@ public class ServiceCatalogService {
     public ServiceResponseDTO updateService(Long id, ServiceRequestDTO request) {
         ServiceItem service =
                 services.findForUpdate(id).orElseThrow(() -> notFound("Service not found."));
-        if (service.getServiceCatalog().getDeletedAt() != null)
-            throw notFound("Catalog not found.");
         if (!service.getServiceCatalog().getId().equals(request.getServiceCatalogId())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Service catalog cannot be changed through this API.");
@@ -107,36 +112,13 @@ public class ServiceCatalogService {
             throw conflict("Service name already exists in this catalog.");
         }
         applyService(service, request);
+        if ("active".equals(service.getStatus())) {
+            if (!"active".equals(service.getServiceCatalog().getStatus())
+                    || service.getServiceCatalog().getDeletedAt() != null)
+                throw conflict("Activate the package before activating this service.");
+            service.setDeletedAt(null);
+        }
         return new ServiceResponseDTO(services.saveAndFlush(service));
-    }
-
-    @Transactional
-    public void deleteCatalog(Long id) {
-        ServiceCatalog catalog = catalogs.findForUpdate(id).orElseThrow(() -> notFound("Catalog not found."));
-        catalog.setStatus("inactive");
-        catalog.setDeletedAt(OffsetDateTime.now());
-        catalogs.saveAndFlush(catalog);
-        services.softDeleteByCatalogId(id, OffsetDateTime.now());
-    }
-
-    @Transactional
-    public void deleteService(Long id) {
-        ServiceItem item = services.findForUpdate(id).orElseThrow(() -> notFound("Service not found."));
-        item.setStatus("inactive");
-        item.setDeletedAt(OffsetDateTime.now());
-        services.saveAndFlush(item);
-    }
-    @Transactional
-    public ServiceResponseDTO restoreService(Long id) {
-        ServiceItem item = services.findForRestore(id).orElseThrow(() -> notFound("Service not found."));
-        if (item.getDeletedAt() == null && "active".equals(item.getStatus())) return new ServiceResponseDTO(item);
-        if (item.getServiceCatalog().getDeletedAt() != null || !"active".equals(item.getServiceCatalog().getStatus()))
-            throw conflict("Activate the service package before activating this service.");
-        if (services.existsByServiceCatalog_IdAndNameIgnoreCaseAndDeletedAtIsNullAndIdNot(item.getServiceCatalog().getId(), item.getName(), item.getId()))
-            throw conflict("An active service with this name already exists in the package.");
-        item.setDeletedAt(null);
-        item.setStatus("active");
-        return new ServiceResponseDTO(services.saveAndFlush(item));
     }
 
     private void applyCatalog(ServiceCatalog catalog, ServiceCatalogRequestDTO request) {

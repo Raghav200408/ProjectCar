@@ -31,7 +31,7 @@ public class BookingAssignmentService {
     // Assignments where a technician still holds the job.
     private static final List<String> ACTIVE_STATUSES =
             List.of("assigned", "accepted", "in_progress", "paused");
-    private static final List<String> ENDED_STATUSES = List.of("cancelled", "rejected");
+    private static final List<String> ENDED_STATUSES = List.of("cancelled", "rejected", "completed");
 
     private final BookingAssignmentRepository assignments;
     private final BookingRepository bookings;

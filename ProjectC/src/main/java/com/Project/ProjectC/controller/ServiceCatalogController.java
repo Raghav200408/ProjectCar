@@ -47,9 +47,6 @@ public class ServiceCatalogController {
         return service.updateCatalog(id, request);
     }
 
-    @DeleteMapping("/serviceCatalogs/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCatalog(@PathVariable @Positive Long id) { service.deleteCatalog(id); }
 
     @PostMapping("/services")
     public ResponseEntity<ServiceResponseDTO> createService(
@@ -82,9 +79,4 @@ public class ServiceCatalogController {
         return service.updateService(id, request);
     }
 
-    @DeleteMapping("/services/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteService(@PathVariable @Positive Long id) { service.deleteService(id); }
-    @PutMapping("/services/{id}/restore")
-    public ServiceResponseDTO restoreService(@PathVariable @Positive Long id) { return service.restoreService(id); }
 }

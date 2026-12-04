@@ -18,7 +18,7 @@ public interface ServiceCatalogRepository extends JpaRepository<ServiceCatalog, 
     boolean existsByNameIgnoreCaseAndDeletedAtIsNullAndIdNot(String name, Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from ServiceCatalog c where c.id = :id and c.deletedAt is null")
+    @Query("select c from ServiceCatalog c where c.id = :id")
     Optional<ServiceCatalog> findForUpdate(@Param("id") Long id);
 
     @Query(
