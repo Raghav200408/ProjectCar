@@ -33,7 +33,6 @@ public class VehicleService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer account must be active to add a vehicle.");
         }
-        requireValidVehicleImage(request.getImageBase64());
         Vehicle vehicle = new Vehicle();
         vehicle.setCustomer(customer);
         applyUpdates(vehicle, request);

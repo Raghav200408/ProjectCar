@@ -54,18 +54,15 @@ public class BookingRequestDTO {
     @JsonIgnore
     public boolean isServiceSelectionValid() {
         if (items != null && !items.isEmpty()) {
-            return serviceCatalogId == null && serviceId == null;
+            return (serviceCatalogId == null && serviceId == null)
+                    || ((serviceCatalogId == null) != (serviceId == null));
         }
         return (serviceCatalogId == null) != (serviceId == null);
     }
 
-    @AssertTrue(message = "A booking cannot mix packages and individual services")
+    @AssertTrue(message = "Booking selections are invalid")
     @JsonIgnore
     public boolean isCartSelectionConsistent() {
-        if (items == null || items.size() < 2) return true;
-        if (items.stream().anyMatch(item -> item == null)) return false;
-        boolean hasPackage = items.stream().anyMatch(item -> item.getServiceCatalogId() != null);
-        boolean hasIndividualService = items.stream().anyMatch(item -> item.getServiceId() != null);
-        return !(hasPackage && hasIndividualService);
+        return items == null || items.stream().noneMatch(item -> item == null);
     }
 }
