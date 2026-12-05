@@ -95,7 +95,7 @@ public class BookingAssignmentService {
         assignment.setTechnicianProfile(technician);
         assignment.setAssignedByManager(manager);
         applyUpdates(assignment, request);
-        syncBookingStatus(booking, assignment.getStatus()d);
+        syncBookingStatus(booking, assignment);
         BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
         if ("assigned".equals(assignment.getStatus())) {
             syncWorkshopJob(booking, technician, actorUserId, actorName, assignment.getNotes());
@@ -257,7 +257,7 @@ public class BookingAssignmentService {
         validateImmutableFields(assignment, request);
         String previousStatus = assignment.getStatus();
         applyUpdates(assignment, request);
-        syncBookingStatus(assignment.getBooking(), assignment.getStatus());
+        syncBookingStatus(assignment.getBooking(), assignment);
         recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
         return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
     }

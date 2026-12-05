@@ -39,6 +39,7 @@ public class BookingService {
     private final VehicleRepository vehicles;
     private final ServiceCatalogRepository catalogs;
     private final ServiceItemRepository services;
+    private final BookingDateRules dateRules;
 
     @Transactional
     public BookingResponseDTO createBooking(BookingRequestDTO request) {
@@ -66,8 +67,13 @@ public class BookingService {
         return booking;
     }
 
+    /**
+     * @param customerRules true for a customer (or a request without a signed-in manager):
+     *     the date must be within today .. today + 30 days. Sundays and holidays are refused for everyone.
+     */
     @Transactional
-    public List<BookingResponseDTO> createBookings(BookingRequestDTO request) {
+    public List<BookingResponseDTO> createBookings(BookingRequestDTO request, boolean customerRules) {
+        checkDate(request.getPreferredDate(), customerRules);
         List<BookingSelectionDTO> selections = request.getItems();
         if (selections == null || selections.isEmpty()) {
             BookingSelectionDTO selection = new BookingSelectionDTO();
@@ -186,10 +192,14 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponseDTO updateBooking(Long id, BookingRequestDTO request) {
+    public BookingResponseDTO updateBooking(Long id, BookingRequestDTO request, boolean customerRules) {
         Booking booking =
                 bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
         validateImmutableFields(booking, request);
+        // Check the date only when it changes, so other edits to an old booking still work.
+        if (!Objects.equals(booking.getPreferredDate(), request.getPreferredDate())) {
+            checkDate(request.getPreferredDate(), customerRules);
+        }
         applyUpdates(booking, request);
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
     }
@@ -219,6 +229,8 @@ public class BookingService {
         if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(OffsetDateTime.now())) {
             throw badRequest("New appointment must be in the future.");
         }
+        // Workshop-local date: the client sends UTC, so a late-evening time can be on the next UTC day.
+        dateRules.checkOpen(request.getScheduledAt().atZoneSameInstant(dateRules.zone()).toLocalDate());
         if (booking.getPreferredDate().equals(request.getScheduledAt().toLocalDate())
                 && booking.getPreferredTime().equals(formatPreferredTime(request.getScheduledAt()))) {
             throw badRequest("Select a different appointment time.");
@@ -229,6 +241,12 @@ public class BookingService {
         booking.setRescheduledAt(OffsetDateTime.now());
         booking.setRescheduleReason(request.getReason().trim());
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
+    }
+
+    private void checkDate(java.time.LocalDate date, boolean customerRules) {
+        if (date == null) throw badRequest("Select a preferred date.");
+        dateRules.checkOpen(date);
+        if (customerRules) dateRules.checkCustomerWindow(date);
     }
 
     private void applySelection(Booking booking, BookingRequestDTO request) {

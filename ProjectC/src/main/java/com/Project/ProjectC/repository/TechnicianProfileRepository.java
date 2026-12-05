@@ -10,4 +10,13 @@ public interface TechnicianProfileRepository extends JpaRepository<TechnicianPro
     boolean existsByEmployeeCodeAndIdNot(String employeeCode, Long id);
 
     boolean existsByEmployeeCode(String employeeCode);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user"})
+    @org.springframework.data.jpa.repository.Query(
+            "select t from TechnicianProfile t where t.user.status = 'active'"
+                    + " order by lower(t.user.firstName), lower(t.user.lastName)")
+    java.util.List<TechnicianProfile> findAllActiveWithUser();
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user"})
+    java.util.Optional<TechnicianProfile> findWithUserById(Long id);
 }

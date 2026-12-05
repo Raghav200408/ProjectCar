@@ -57,4 +57,33 @@ public interface BookingAssignmentRepository
             @Param("status") String status,
             Pageable pageable);
 
+    // Technician schedule: active assignments of open bookings in a date range, in one query.
+    @EntityGraph(
+            attributePaths = {
+                "booking",
+                "booking.vehicle",
+                "booking.customer",
+                "booking.serviceItem",
+                "booking.serviceCatalog",
+                "booking.serviceSelections",
+                "booking.serviceSelections.serviceItem",
+                "booking.serviceSelections.serviceCatalog",
+                "technicianProfile"
+            })
+    @Query(
+            """
+            select a from BookingAssignment a
+            where a.booking.preferredDate between :from and :to
+            and a.status not in :ended
+            and a.booking.status not in :ended
+            and (:technicianId is null or a.technicianProfile.id = :technicianId)
+            """)
+    List<BookingAssignment> findScheduled(
+            @Param("from") java.time.LocalDate from,
+            @Param("to") java.time.LocalDate to,
+            @Param("ended") java.util.Collection<String> ended,
+            @Param("technicianId") Long technicianId);
+
+    boolean existsByBooking_IdAndTechnicianProfile_IdAndStatusNotIn(
+            Long bookingId, Long technicianProfileId, java.util.Collection<String> statuses);
 }
