@@ -1,0 +1,23 @@
+package com.Project.ProjectC.model;
+
+import java.time.OffsetDateTime;
+import java.time.LocalDate;
+
+public record BookingAssignmentsResponseWithServiceDTO(
+        Long assignmentId,
+        Long bookingId,
+        Long technicianProfileId,
+        Long assignedByManagerId,
+        String vehicle,
+        LocalDate preferredDate,
+        String time,
+        String registrationNumber,
+        String service,
+        String serviceId,
+        String assignmentStatus,
+        String bookingStatus,
+        String notes,
+        String customerNotes,
+        String managerNotes,
+        OffsetDateTime scheduledAt
+) implements BookingAssignmentsResponse {}
