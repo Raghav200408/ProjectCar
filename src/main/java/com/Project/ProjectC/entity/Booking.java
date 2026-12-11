@@ -65,6 +65,9 @@ public class Booking {
     @Column(name = "manager_notes", columnDefinition = "text")
     private String managerNotes;
 
+    @Column(name = "pause_reason", columnDefinition = "text")
+    private String pauseReason;
+
     @Column(name = "booking_price", precision = 12, scale = 2)
     private BigDecimal bookingPrice;
 

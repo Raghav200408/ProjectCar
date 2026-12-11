@@ -20,6 +20,7 @@ public class BookingAssignmentRequestDTO {
     private String status;
 
     private String notes;
+    @Size(max = 2000) private String pauseReason;
     private OffsetDateTime startedAt;
     private OffsetDateTime completedAt;
     // true = reassign: cancel the booking's current technician assignment(s) first.

@@ -7,6 +7,7 @@ import com.Project.ProjectC.model.BookingDetailsResponseDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.repository.*;
+import com.Project.ProjectC.security.service.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +40,7 @@ public class BookingService {
     private final VehicleRepository vehicles;
     private final ServiceCatalogRepository catalogs;
     private final ServiceItemRepository services;
+    private final BookingPartService bookingPartService;
 
     @Transactional
     public BookingResponseDTO createBooking(BookingRequestDTO request) {
@@ -147,7 +149,7 @@ public class BookingService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Page<BookingResponseDTO> listBookings(
             Long customerId,
             Long vehicleId,
@@ -158,7 +160,10 @@ public class BookingService {
             int size) {
         Pageable pageable = PageRequest.of(page, size);
         return bookings.search(customerId, vehicleId, catalogId, serviceId, status, pageable)
-                .map(BookingResponseDTO::new);
+                .map(booking -> {
+                    bookingPartService.reconcileArrivalStatus(booking);
+                    return new BookingResponseDTO(booking);
+                });
     }
 
     @Transactional(readOnly = true)
@@ -296,14 +301,22 @@ public class BookingService {
         }
     }
 
-    public ResponseEntity<String> updateStatus(Long id,String status)
+    @Transactional
+    public ResponseEntity<String> updateStatus(Long id, String status, CustomUserDetails principal)
     {
-        Optional<Booking> optionalBooking = bookings.findById(id);
+        Optional<Booking> optionalBooking = bookings.findForUpdate(id);
         if(optionalBooking.isEmpty())
         {
             return ResponseEntity.badRequest().body("Incorrect booking id provided");
         }
         Booking booking = optionalBooking.get();
+        if ("ready_for_pickup".equals(status)) {
+            boolean manager = principal != null && principal.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
+            if (!manager) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a manager can mark a booking ready for pickup.");
+            if (!"completed".equals(booking.getStatus()))
+                throw badRequest("Only completed bookings can be marked ready for pickup.");
+        }
         booking.setStatus(status);
         applyStatusTimestamps(booking, status);
         bookings.save(booking);
@@ -314,7 +327,7 @@ public class BookingService {
         if ("cancelled".equals(status)) {
             if (booking.getCancelledAt() == null) booking.setCancelledAt(OffsetDateTime.now());
             booking.setCompletedAt(null);
-        } else if ("completed".equals(status)) {
+        } else if ("completed".equals(status) || "ready_for_pickup".equals(status)) {
             if (booking.getCompletedAt() == null) booking.setCompletedAt(OffsetDateTime.now());
             booking.setCancelledAt(null);
         } else {

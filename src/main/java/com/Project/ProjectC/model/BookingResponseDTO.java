@@ -27,6 +27,7 @@ public class BookingResponseDTO {
     private final String preferredContactMethod;
     private final String customerNotes;
     private final String managerNotes;
+    private final String pauseReason;
     private final BigDecimal bookingPrice;
     private final String currency;
     private final String status;
@@ -55,6 +56,7 @@ public class BookingResponseDTO {
         preferredContactMethod = booking.getPreferredContactMethod();
         customerNotes = booking.getCustomerNotes();
         managerNotes = booking.getManagerNotes();
+        pauseReason = booking.getPauseReason();
         bookingPrice = booking.getBookingPrice();
         currency = booking.getCurrency();
         status = booking.getStatus();

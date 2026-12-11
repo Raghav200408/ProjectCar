@@ -247,6 +247,14 @@ public class BookingAssignmentService {
                 assignments.findForUpdate(id)
                         .orElseThrow(() -> notFound("Booking assignment not found."));
         validateImmutableFields(assignment, request);
+        if ("ready_for_pickup".equals(assignment.getBooking().getStatus())) {
+            throw badRequest("A booking ready for pickup cannot be changed by the technician.");
+        }
+        if ("paused".equals(request.getStatus())) {
+            String reason = clean(request.getPauseReason());
+            if (reason == null) throw badRequest("A reason is required to pause the job.");
+            assignment.getBooking().setPauseReason(reason);
+        }
         applyUpdates(assignment, request);
         syncBookingStatus(assignment.getBooking(), assignment);
         return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
@@ -332,15 +340,21 @@ public class BookingAssignmentService {
         } else if ("in_progress".equals(assignmentStatus)) {
             booking.setStatus("in_progress");
             booking.setCompletedAt(null);
+            booking.setPauseReason(null);
+        } else if ("paused".equals(assignmentStatus)) {
+            booking.setStatus("paused");
+            booking.setCompletedAt(null);
         } else if (("assigned".equals(assignmentStatus) || "accepted".equals(assignmentStatus))
                 && ("requested".equals(booking.getStatus())
-                        || "confirmed".equals(booking.getStatus()))) {
+                        || "confirmed".equals(booking.getStatus())
+                        || "all_parts_arrived".equals(booking.getStatus()))) {
             booking.setStatus("assigned");
         }
     }
 
     private boolean isTerminal(String status) {
         return "completed".equals(status)
+                || "ready_for_pickup".equals(status)
                 || "cancelled".equals(status)
                 || "rejected".equals(status);
     }

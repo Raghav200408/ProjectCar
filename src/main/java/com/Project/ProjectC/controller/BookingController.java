@@ -2,6 +2,9 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.service.BookingService;
+import com.Project.ProjectC.service.BookingProgressService;
+import com.Project.ProjectC.security.service.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -20,6 +23,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingController {
     private final BookingService service;
+    private final BookingProgressService progressService;
+
+    @GetMapping("/{id}/progress")
+    public BookingProgressService.ProgressSnapshot getProgress(
+            @PathVariable @Positive Long id,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return progressService.getProgress(id, principal);
+    }
 
     @PostMapping
     public ResponseEntity<List<BookingResponseDTO>> createBooking(
@@ -36,7 +47,7 @@ public class BookingController {
             @RequestParam(required = false)
                     @Pattern(
                             regexp =
-                                    "requested|confirmed|assigned|in_progress|paused|waiting_for_parts|completed|cancelled|rejected|rescheduled")
+                                    "requested|confirmed|assigned|in_progress|paused|waiting_for_parts|all_parts_arrived|completed|ready_for_pickup|cancelled|rejected|rescheduled")
                     String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -77,7 +88,8 @@ public class BookingController {
     @PutMapping("/{id}/status")
     public ResponseEntity<String> updateBookingDetails(
             @PathVariable @Positive Long id,
-            @Valid @RequestBody TechnicianBookingStatusUpdate req) {
-        return service.updateStatus(id,req.status());
+            @Valid @RequestBody TechnicianBookingStatusUpdate req,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return service.updateStatus(id, req.status(), principal);
     }
 }

@@ -12,6 +12,9 @@ public record BookingPartResponseDTO(
         Integer quantity,
         BigDecimal unitPrice,
         String status,
+        String workStatus,
+        String technicianNotes,
+        String imageBase64,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt) {
 
@@ -23,6 +26,9 @@ public record BookingPartResponseDTO(
                 part.getQuantity(),
                 part.getUnitPrice(),
                 part.getStatus(),
+                part.getWorkStatus(),
+                part.getTechnicianNotes(),
+                part.getImageBase64(),
                 part.getCreatedAt(),
                 part.getUpdatedAt());
     }

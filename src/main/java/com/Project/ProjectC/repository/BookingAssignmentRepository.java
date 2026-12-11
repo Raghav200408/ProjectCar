@@ -18,6 +18,8 @@ import java.util.Optional;
 
 public interface BookingAssignmentRepository
         extends JpaRepository<BookingAssignment, Long>, JpaSpecificationExecutor<BookingAssignment> {
+    @EntityGraph(attributePaths = {"technicianProfile", "technicianProfile.user"})
+    List<BookingAssignment> findByBooking_IdOrderByAssignedAtDesc(Long bookingId);
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "technicianProfile.user"})
     java.util.List<BookingAssignment> findByBooking_IdInAndStatusIn(
             java.util.Collection<Long> bookingIds, java.util.Collection<String> statuses);

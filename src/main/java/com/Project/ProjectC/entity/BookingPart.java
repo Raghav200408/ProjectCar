@@ -36,6 +36,15 @@ public class BookingPart {
     @Column(name = "status", nullable = false, length = 20)
     private String status = "requested";
 
+    @Column(name = "work_status", nullable = false, length = 20, columnDefinition = "varchar(20) default 'pending'")
+    private String workStatus = "pending";
+
+    @Column(name = "technician_notes", columnDefinition = "text")
+    private String technicianNotes;
+
+    @Column(name = "image_base64", columnDefinition = "text")
+    private String imageBase64;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

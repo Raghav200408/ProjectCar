@@ -17,6 +17,7 @@ public class BookingDetailsResponseDTO {
     private final Long bookingId;
     private final String bookingReference;
     private final String bookingStatus;
+    private final String pauseReason;
     private final Long vehicleId;
     private final Long serviceId;
     private final Long serviceCatalogId;
@@ -45,6 +46,7 @@ public class BookingDetailsResponseDTO {
         bookingId = booking.getId();
         bookingReference = booking.getBookingReference();
         bookingStatus = booking.getStatus();
+        pauseReason = booking.getPauseReason();
 
         Vehicle vehicle = booking.getVehicle();
         vehicleId = vehicle.getId();
