@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="SqlDialectMappings">
-    <file url="file://$PROJECT_DIR$/ProjectC/database/CarDBDump.sql" dialect="GenericSQL" />
-    <file url="file://$PROJECT_DIR$/ProjectC/scripts/add_inspection_type_and_service_checklists.sql" dialect="PostgreSQL" />
-  </component>
-</project>

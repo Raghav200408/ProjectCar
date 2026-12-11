@@ -6,6 +6,7 @@ import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
 import com.Project.ProjectC.model.BookingAssignmentsResponse;
 import com.Project.ProjectC.model.BookingAssignmentsResponseWithServiceDTO;
 import com.Project.ProjectC.model.BookingAssignmentsWithCatalogueResponseDTO;
+import com.Project.ProjectC.model.ServiceLocationDTO;
 import com.Project.ProjectC.model.JobHistoryResponseDTO;
 import com.Project.ProjectC.repository.*;
 
@@ -224,7 +225,8 @@ public class BookingAssignmentService {
                         assignment.getNotes(),
                         booking.getCustomerNotes(),
                         booking.getManagerNotes(),
-                        null));
+                        null,
+                        ServiceLocationDTO.of(booking)));
             } else if (booking.getServiceCatalog() != null) {
                 res.add(new BookingAssignmentsWithCatalogueResponseDTO(
                         assignment.getId(),
@@ -242,7 +244,8 @@ public class BookingAssignmentService {
                         assignment.getNotes(),
                         booking.getCustomerNotes(),
                         booking.getManagerNotes(),
-                        null));
+                        null,
+                        ServiceLocationDTO.of(booking)));
             }
         }
         return res;

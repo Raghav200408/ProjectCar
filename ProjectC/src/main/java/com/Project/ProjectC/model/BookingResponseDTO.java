@@ -27,6 +27,12 @@ public class BookingResponseDTO {
     private final String preferredContactMethod;
     private final String customerNotes;
     private final String managerNotes;
+    private final String serviceAddress;
+    private final String addressDetails;
+    private final String landmark;
+    private final Double latitude;
+    private final Double longitude;
+    private final String placeId;
     private final BigDecimal bookingPrice;
     private final String currency;
     private final String status;
@@ -56,6 +62,12 @@ public class BookingResponseDTO {
         preferredContactMethod = booking.getPreferredContactMethod();
         customerNotes = booking.getCustomerNotes();
         managerNotes = booking.getManagerNotes();
+        serviceAddress = booking.getServiceAddress();
+        addressDetails = booking.getAddressDetails();
+        landmark = booking.getLandmark();
+        latitude = booking.getLatitude();
+        longitude = booking.getLongitude();
+        placeId = booking.getPlaceId();
         bookingPrice = booking.getBookingPrice();
         currency = booking.getCurrency();
         status = booking.getStatus();
