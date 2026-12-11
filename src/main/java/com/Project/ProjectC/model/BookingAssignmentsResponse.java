@@ -18,4 +18,6 @@ public interface BookingAssignmentsResponse {
     String customerNotes();
     String managerNotes();
     OffsetDateTime scheduledAt();
+    /** Where the job is. Null for bookings without a location. */
+    ServiceLocationDTO location();
 }

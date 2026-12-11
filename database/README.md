@@ -7,7 +7,7 @@ It has no owner names and no grants, so you can load it with any PostgreSQL user
 
 **Caution:** Step 2 deletes the `Car` database if it exists. Make a backup first if you have data you want to keep.
 
-1. Open a terminal in `ProjectC/database`.
+1. Open a terminal in the `database` folder.
 2. Make an empty database:
    ```
    dropdb -U postgres --if-exists Car
