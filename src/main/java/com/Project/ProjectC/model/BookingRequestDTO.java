@@ -38,6 +38,34 @@ public class BookingRequestDTO {
     private String customerNotes;
     private String managerNotes;
 
+    // Service location. A customer must give it when a booking is created.
+    // On update, a null serviceAddress keeps the saved location.
+    @Size(max = 500, message = "Address must be at most 500 characters")
+    private String serviceAddress;
+
+    @Size(max = 200, message = "Flat or house number must be at most 200 characters")
+    private String addressDetails;
+
+    @Size(max = 200, message = "Landmark must be at most 200 characters")
+    private String landmark;
+
+    @DecimalMin(value = "-90.0", message = "Latitude must be between -90 and 90")
+    @DecimalMax(value = "90.0", message = "Latitude must be between -90 and 90")
+    private Double latitude;
+
+    @DecimalMin(value = "-180.0", message = "Longitude must be between -180 and 180")
+    @DecimalMax(value = "180.0", message = "Longitude must be between -180 and 180")
+    private Double longitude;
+
+    @Size(max = 300)
+    private String placeId;
+
+    @AssertTrue(message = "Give both latitude and longitude, or neither")
+    @JsonIgnore
+    public boolean isCoordinatesPaired() {
+        return (latitude == null) == (longitude == null);
+    }
+
     @DecimalMin("0.00")
     @Digits(integer = 10, fraction = 2)
     private BigDecimal bookingPrice;

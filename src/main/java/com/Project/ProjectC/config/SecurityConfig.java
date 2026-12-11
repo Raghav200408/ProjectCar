@@ -150,6 +150,27 @@ public class SecurityConfig {
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.POST, "/api/workshopJobs")
                                         .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/technicians/schedule")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/holidays/*/bookings")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/holidays")
+                                        .authenticated()
+                                        .requestMatchers(HttpMethod.POST, "/api/holidays")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.DELETE, "/api/holidays/*")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers("/api/attendance", "/api/attendance/**")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/bookings/*/inspection-media",
+                                                "/api/bookings/*/inspection-media/upload-signature")
+                                        .hasRole("TECHNICIAN")
+                                        .requestMatchers(HttpMethod.GET, "/api/bookings/*/inspection-media")
+                                        .hasAnyRole("MANAGER", "TECHNICIAN", "CUSTOMER")
+                                        .requestMatchers(HttpMethod.DELETE, "/api/inspection-media/*")
+                                        .hasAnyRole("MANAGER", "TECHNICIAN")
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(

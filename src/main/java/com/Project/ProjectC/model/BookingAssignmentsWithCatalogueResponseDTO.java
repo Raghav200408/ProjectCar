@@ -19,5 +19,6 @@ public record BookingAssignmentsWithCatalogueResponseDTO(
         String notes,
         String customerNotes,
         String managerNotes,
-        OffsetDateTime scheduledAt
+        OffsetDateTime scheduledAt,
+        ServiceLocationDTO location
 ) implements BookingAssignmentsResponse {}

@@ -17,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.Project.ProjectC.security.service.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -34,8 +36,16 @@ public class BookingController {
 
     @PostMapping
     public ResponseEntity<List<BookingResponseDTO>> createBooking(
-            @Valid @RequestBody BookingRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createBookings(request));
+            @Valid @RequestBody BookingRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.createBookings(request, !isManager(principal)));
+    }
+
+    /** Only a signed-in manager may book outside the customer 30-day window. */
+    private static boolean isManager(CustomUserDetails principal) {
+        return principal != null && principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
     }
 
     @GetMapping
@@ -81,8 +91,9 @@ public class BookingController {
 
     @PutMapping("/{id}")
     public BookingResponseDTO updateBooking(
-            @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request) {
-        return service.updateBooking(id, request);
+            @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return service.updateBooking(id, request, !isManager(principal));
     }
 
     @PutMapping("/{id}/status")

@@ -27,6 +27,12 @@ public class BookingResponseDTO {
     private final String preferredContactMethod;
     private final String customerNotes;
     private final String managerNotes;
+    private final String serviceAddress;
+    private final String addressDetails;
+    private final String landmark;
+    private final Double latitude;
+    private final Double longitude;
+    private final String placeId;
     private final String pauseReason;
     private final BigDecimal bookingPrice;
     private final String currency;
@@ -35,6 +41,7 @@ public class BookingResponseDTO {
     private final OffsetDateTime updatedAt;
     private final OffsetDateTime cancelledAt;
     private final OffsetDateTime completedAt;
+    private final OffsetDateTime startedAt;
 
     public BookingResponseDTO(Booking booking) {
         id = booking.getId();
@@ -56,6 +63,12 @@ public class BookingResponseDTO {
         preferredContactMethod = booking.getPreferredContactMethod();
         customerNotes = booking.getCustomerNotes();
         managerNotes = booking.getManagerNotes();
+        serviceAddress = booking.getServiceAddress();
+        addressDetails = booking.getAddressDetails();
+        landmark = booking.getLandmark();
+        latitude = booking.getLatitude();
+        longitude = booking.getLongitude();
+        placeId = booking.getPlaceId();
         pauseReason = booking.getPauseReason();
         bookingPrice = booking.getBookingPrice();
         currency = booking.getCurrency();
@@ -64,5 +77,6 @@ public class BookingResponseDTO {
         updatedAt = booking.getUpdatedAt();
         cancelledAt = booking.getCancelledAt();
         completedAt = booking.getCompletedAt();
+        startedAt = booking.getStartedAt();
     }
 }

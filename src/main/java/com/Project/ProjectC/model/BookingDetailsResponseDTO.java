@@ -41,6 +41,12 @@ public class BookingDetailsResponseDTO {
     private final BigDecimal bookingPrice;
     private final String currency;
     private final List<BookingSelectionResponseDTO> items;
+    private final String serviceAddress;
+    private final String addressDetails;
+    private final String landmark;
+    private final Double latitude;
+    private final Double longitude;
+    private final String placeId;
 
     public BookingDetailsResponseDTO(Booking booking, String assignmentManagerNotes) {
         bookingId = booking.getId();
@@ -91,5 +97,11 @@ public class BookingDetailsResponseDTO {
         currency = booking.getCurrency();
         items = booking.getServiceSelections().stream()
                 .map(BookingSelectionResponseDTO::new).toList();
+        serviceAddress = booking.getServiceAddress();
+        addressDetails = booking.getAddressDetails();
+        landmark = booking.getLandmark();
+        latitude = booking.getLatitude();
+        longitude = booking.getLongitude();
+        placeId = booking.getPlaceId();
     }
 }
