@@ -88,4 +88,43 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("serviceId") Long serviceId,
             @Param("status") String status,
             Pageable pageable);
+
+    // Technician schedule: open bookings in a date range that no technician holds.
+    @EntityGraph(
+            attributePaths = {
+                "vehicle",
+                "customer",
+                "serviceItem",
+                "serviceCatalog",
+                "serviceSelections",
+                "serviceSelections.serviceItem",
+                "serviceSelections.serviceCatalog"
+            })
+    @Query(
+            """
+            select b from Booking b
+            where b.preferredDate between :from and :to
+            and b.status not in :closed
+            and not exists (
+                select 1 from BookingAssignment a
+                where a.booking = b and a.status not in :ended)
+            """)
+    java.util.List<Booking> findUnassignedBetween(
+            @Param("from") java.time.LocalDate from,
+            @Param("to") java.time.LocalDate to,
+            @Param("closed") java.util.Collection<String> closed,
+            @Param("ended") java.util.Collection<String> ended);
+
+    // Holidays: open bookings on one date, and counts per date.
+    @EntityGraph(attributePaths = {"customer", "vehicle"})
+    @Query("select b from Booking b where b.preferredDate = :date and b.status not in :closed order by b.id")
+    java.util.List<Booking> findOpenOnDate(
+            @Param("date") java.time.LocalDate date, @Param("closed") java.util.Collection<String> closed);
+
+    @Query(
+            "select b.preferredDate, count(b) from Booking b"
+                    + " where b.preferredDate in :dates and b.status not in :closed group by b.preferredDate")
+    java.util.List<Object[]> countOpenByDates(
+            @Param("dates") java.util.Collection<java.time.LocalDate> dates,
+            @Param("closed") java.util.Collection<String> closed);
 }

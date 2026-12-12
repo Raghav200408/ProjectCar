@@ -6,6 +6,7 @@ import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
 import com.Project.ProjectC.model.BookingAssignmentsResponse;
 import com.Project.ProjectC.model.BookingAssignmentsResponseWithServiceDTO;
 import com.Project.ProjectC.model.BookingAssignmentsWithCatalogueResponseDTO;
+import com.Project.ProjectC.model.ServiceLocationDTO;
 import com.Project.ProjectC.model.JobHistoryResponseDTO;
 import com.Project.ProjectC.repository.*;
 
@@ -81,6 +82,9 @@ public class BookingAssignmentService {
             if ("in_progress".equals(booking.getStatus()) || "paused".equals(booking.getStatus())) {
                 booking.setStatus("assigned");
             }
+            // The new technician's Start Job sets the times again.
+            booking.setStartedAt(null);
+            booking.setCompletedAt(null);
         }
 
         BookingAssignment assignment = previous == null ? new BookingAssignment() : previous;
@@ -190,11 +194,16 @@ public class BookingAssignmentService {
     public List<BookingAssignmentsResponse> getAssignments(Long id) {
         List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
                 .orElseThrow(() -> notFound("Booking assignments not found."));
+        LocalDate today = LocalDate.now();
         List<BookingAssignmentsResponse> res = new ArrayList<>();
         for (BookingAssignment assignment : ids) {
             Booking booking = assignment.getBooking();
-            if (List.of("completed", "cancelled", "rejected").contains(assignment.getStatus())
-                    || List.of("completed", "cancelled").contains(booking.getStatus())) {
+            if (!today.equals(booking.getPreferredDate())) {
+                continue;
+            }
+            // Do not show the technician jobs that were taken away (reassign) or cancelled.
+            if (ENDED_STATUSES.contains(assignment.getStatus())
+                    || ENDED_STATUSES.contains(booking.getStatus())) {
                 continue;
             }
 
@@ -211,14 +220,15 @@ public class BookingAssignmentService {
                         booking.getPreferredDate(),
                         time,
                         registrationNumber,
-                        booking.getServiceDisplayName(),
+                        booking.getServiceItem().getName(),
                         String.valueOf(booking.getServiceItem().getId()),
                         assignment.getStatus(),
                         booking.getStatus(),
                         assignment.getNotes(),
                         booking.getCustomerNotes(),
                         booking.getManagerNotes(),
-                        null));
+                        null,
+                        ServiceLocationDTO.of(booking)));
             } else if (booking.getServiceCatalog() != null) {
                 res.add(new BookingAssignmentsWithCatalogueResponseDTO(
                         assignment.getId(),
@@ -229,14 +239,15 @@ public class BookingAssignmentService {
                         booking.getPreferredDate(),
                         time,
                         registrationNumber,
-                        booking.getServiceDisplayName(),
+                        booking.getServiceCatalog().getName(),
                         String.valueOf(booking.getServiceCatalog().getId()),
                         assignment.getStatus(),
                         booking.getStatus(),
                         assignment.getNotes(),
                         booking.getCustomerNotes(),
                         booking.getManagerNotes(),
-                        null));
+                        null,
+                        ServiceLocationDTO.of(booking)));
             }
         }
         return res;
@@ -271,6 +282,8 @@ public class BookingAssignmentService {
             }
         }
         return response;
+        recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
+        return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
     }
 
     private void validateImmutableFields(
@@ -362,6 +375,18 @@ public class BookingAssignmentService {
                         || "confirmed".equals(booking.getStatus())
                         || "all_parts_arrived".equals(booking.getStatus()))) {
             booking.setStatus("assigned");
+        }
+    }
+
+    // Start Job stores bookings.started_at once (Pause / Resume do not change it).
+    // Complete Job stores bookings.completed_at; Reopen (completed -> in_progress) clears it.
+    private void recordWorkTimes(Booking booking, String previousStatus, String newStatus) {
+        if (previousStatus.equals(newStatus)) return;
+        if ("in_progress".equals(newStatus)) {
+            if (booking.getStartedAt() == null) booking.setStartedAt(OffsetDateTime.now());
+            if ("completed".equals(previousStatus)) booking.setCompletedAt(null);
+        } else if ("completed".equals(newStatus)) {
+            booking.setCompletedAt(OffsetDateTime.now());
         }
     }
 

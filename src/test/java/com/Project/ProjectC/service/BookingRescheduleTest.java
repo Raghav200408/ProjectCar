@@ -23,7 +23,23 @@ class BookingRescheduleTest {
     @Mock VehicleRepository vehicles;
     @Mock ServiceCatalogRepository catalogs;
     @Mock ServiceItemRepository services;
+    @Mock BookingDateRules dateRules;
     @InjectMocks BookingService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void workshopZone() {
+        lenient().when(dateRules.zone()).thenReturn(ZoneId.of("Asia/Kolkata"));
+    }
+
+    @Test void refusesClosedDay() {
+        Booking booking = new Booking();
+        booking.setStatus("confirmed");
+        when(bookings.findForUpdate(1L)).thenReturn(Optional.of(booking));
+        doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "closed"))
+                .when(dateRules).checkOpen(any());
+        assertThrows(ResponseStatusException.class, () -> service.rescheduleBooking(1L, request()));
+        verify(bookings, never()).saveAndFlush(any());
+    }
 
     private RescheduleBookingRequestDTO request() {
         RescheduleBookingRequestDTO request = new RescheduleBookingRequestDTO();

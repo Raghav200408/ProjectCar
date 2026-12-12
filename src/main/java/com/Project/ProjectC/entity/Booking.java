@@ -65,6 +65,24 @@ public class Booking {
     @Column(name = "manager_notes", columnDefinition = "text")
     private String managerNotes;
 
+    // Service location (where the customer wants the work done). The customer gives it when booking.
+    // Latitude and longitude come from the map pin; they are empty when the address was typed by hand.
+    // Bookings made before this change have no location.
+    @Column(name = "service_address", length = 500)
+    private String serviceAddress;
+
+    @Column(name = "address_details", length = 200)
+    private String addressDetails;
+
+    @Column(length = 200)
+    private String landmark;
+
+    private Double latitude;
+    private Double longitude;
+
+    @Column(name = "place_id", length = 300)
+    private String placeId;
+
     @Column(name = "pause_reason", columnDefinition = "text")
     private String pauseReason;
 
@@ -88,6 +106,10 @@ public class Booking {
 
     @Column(name = "completed_at")
     private OffsetDateTime completedAt;
+
+    // Set when the technician selects Start Job (first start of the current technician).
+    @Column(name = "started_at")
+    private OffsetDateTime startedAt;
 
     @OneToOne(mappedBy = "booking", fetch = FetchType.LAZY)
     private Invoice invoice;
