@@ -45,6 +45,8 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/auth/me")
                                         .authenticated()
+                                        .requestMatchers("/api/notifications", "/api/notifications/**")
+                                        .authenticated()
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/users",
