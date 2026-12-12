@@ -271,6 +271,7 @@ public class BookingAssignmentService {
         String previousStatus = assignment.getStatus();
         applyUpdates(assignment, request);
         syncBookingStatus(assignment.getBooking(), assignment);
+        recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
         BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
         if (!assignment.getStatus().equals(previousStatus)) {
             Booking booking = assignment.getBooking();
@@ -282,8 +283,6 @@ public class BookingAssignmentService {
             }
         }
         return response;
-        recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
-        return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
     }
 
     private void validateImmutableFields(
