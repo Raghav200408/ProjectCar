@@ -42,13 +42,16 @@ public class BookingService {
     private final ServiceItemRepository services;
     private final BookingDateRules dateRules;
     private final BookingPartService bookingPartService;
+    private final NotificationService notifications;
 
     @Transactional
     public BookingResponseDTO createBooking(BookingRequestDTO request) {
         Booking booking = buildBooking(request);
         applyLocation(booking, request);
         addSelection(booking, request.getServiceCatalogId(), request.getServiceId());
-        return new BookingResponseDTO(bookings.saveAndFlush(booking));
+        booking = bookings.saveAndFlush(booking);
+        notifications.notifyManagers(booking, "booking_requested", "New booking", "Booking " + booking.getBookingReference() + " needs review.");
+        return new BookingResponseDTO(booking);
     }
 
     private Booking buildBooking(BookingRequestDTO request) {
@@ -97,7 +100,9 @@ public class BookingService {
                     booking, selection.getServiceCatalogId(), selection.getServiceId()));
         }
         booking.setBookingPrice(total);
-        return List.of(new BookingResponseDTO(bookings.saveAndFlush(booking)));
+        booking = bookings.saveAndFlush(booking);
+        notifications.notifyManagers(booking, "booking_requested", "New booking", "Booking " + booking.getBookingReference() + " needs review.");
+        return List.of(new BookingResponseDTO(booking));
     }
 
     private BookingRequestDTO copyRequestWithSelection(
@@ -358,9 +363,16 @@ public class BookingService {
             if (!"completed".equals(booking.getStatus()))
                 throw badRequest("Only completed bookings can be marked ready for pickup.");
         }
+        String previousStatus = booking.getStatus();
         booking.setStatus(status);
         applyStatusTimestamps(booking, status);
         bookings.save(booking);
+        if (!status.equals(previousStatus)) {
+            if ("ready_for_pickup".equals(status))
+                notifications.notifyUser(booking.getCustomer(), booking, "ready_for_pickup", "Ready for pickup", "Your vehicle for booking " + booking.getBookingReference() + " is ready for pickup.");
+            else if ("confirmed".equals(status) || "cancelled".equals(status) || "rescheduled".equals(status))
+                notifications.notifyUser(booking.getCustomer(), booking, "booking_" + status, "Booking " + status, "Booking " + booking.getBookingReference() + " is now " + status + ".");
+        }
         return ResponseEntity.ok("Booking status updated");
     }
 

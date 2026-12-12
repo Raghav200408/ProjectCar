@@ -28,6 +28,7 @@ public class BookingPartService {
     private final BookingRepository bookings;
     private final InspectionChecklistItemRepository checklistItems;
     private final BookingAssignmentRepository assignments;
+    private final NotificationService notifications;
 
     @Transactional(readOnly = true)
     public List<BookingPartOptionDTO> listOptions() {
@@ -94,6 +95,7 @@ public class BookingPartService {
             if (!nextStatus.equals(booking.getStatus())) {
                 booking.setStatus(nextStatus);
                 bookings.saveAndFlush(booking);
+                if (allArrived) notifications.notifyManagers(booking, "all_parts_arrived", "All parts arrived", "All parts for booking " + booking.getBookingReference() + " have arrived.");
             }
         }
     }

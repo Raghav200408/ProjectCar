@@ -5,6 +5,7 @@ import com.Project.ProjectC.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+    java.util.List<User> findByRole_NameAndStatusAndDeletedAtIsNull(String role, String status);
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "role")
     java.util.Optional<User> findByIdAndDeletedAtIsNull(Long id);
 

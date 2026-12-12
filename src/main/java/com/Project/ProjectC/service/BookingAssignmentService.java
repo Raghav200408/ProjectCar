@@ -40,6 +40,7 @@ public class BookingAssignmentService {
     private final ManagerProfileRepository managers;
     private final WorkshopJobRepository workshopJobs;
     private final WorkshopJobEventRepository workshopJobEvents;
+    private final NotificationService notifications;
 
     @Transactional
     public BookingAssignmentResponseDTO createAssignment(BookingAssignmentRequestDTO request, Long actorUserId, String actorName) {
@@ -98,6 +99,7 @@ public class BookingAssignmentService {
         applyUpdates(assignment, request);
         syncBookingStatus(booking, assignment);
         BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        notifications.notifyUser(technician.getUser(), booking, "job_assigned", "Job assigned", "Booking " + booking.getBookingReference() + " has been assigned to you.");
         if ("assigned".equals(assignment.getStatus())) {
             syncWorkshopJob(booking, technician, actorUserId, actorName, assignment.getNotes());
         }
@@ -269,6 +271,17 @@ public class BookingAssignmentService {
         String previousStatus = assignment.getStatus();
         applyUpdates(assignment, request);
         syncBookingStatus(assignment.getBooking(), assignment);
+        BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        if (!assignment.getStatus().equals(previousStatus)) {
+            Booking booking = assignment.getBooking();
+            if ("paused".equals(assignment.getStatus()))
+                notifications.notifyManagers(booking, "job_paused", "Job paused", "Booking " + booking.getBookingReference() + " paused: " + booking.getPauseReason());
+            else if ("completed".equals(assignment.getStatus())) {
+                notifications.notifyManagers(booking, "job_completed", "Job completed", "Booking " + booking.getBookingReference() + " was completed.");
+                notifications.notifyUser(booking.getCustomer(), booking, "job_completed", "Service completed", "Work on booking " + booking.getBookingReference() + " is complete.");
+            }
+        }
+        return response;
         recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
         return new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
     }
