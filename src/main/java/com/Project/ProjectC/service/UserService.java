@@ -165,7 +165,12 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponseDTO getTechnicianProfile(Long userId) {
-        requireRole(findUser(userId), "technician");
+        User user = findUser(userId);
+        String role = user.getRole().getName();
+        if (!"technician".equals(role) && !"manager".equals(role)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "A technician profile is required.");
+        }
         TechnicianProfile profile = technicianProfile(userId);
         return new UserResponseDTO(profile.getUser(), profile);
     }

@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 
 import com.Project.ProjectC.entity.Booking;
 import com.Project.ProjectC.entity.Invoice;
+import com.Project.ProjectC.entity.User;
+import com.Project.ProjectC.entity.Vehicle;
 import com.Project.ProjectC.repository.BookingPartRepository;
 import com.Project.ProjectC.repository.BookingRepository;
 import com.Project.ProjectC.repository.InvoiceRepository;
@@ -26,6 +28,33 @@ class InvoiceServiceTest {
     @Mock BookingRepository bookings;
     @Mock BookingPartRepository parts;
     @InjectMocks InvoiceService service;
+
+    @Test
+    void createsSecondInvoiceForSameBookingWithSeparateNumberAndLines() {
+        User customer = new User();
+        customer.setFirstName("Customer");
+        Vehicle vehicle = new Vehicle();
+        vehicle.setMake("Toyota");
+        vehicle.setModel("Innova");
+        Booking booking = new Booking();
+        booking.setId(7L);
+        booking.setBookingReference("BK-7");
+        booking.setCustomer(customer);
+        booking.setVehicle(vehicle);
+        Invoice first = new Invoice();
+        first.setBooking(booking);
+        first.setInvoiceNumber("INV-BK-7");
+        first.setStatus("final");
+        when(bookings.findForUpdate(7L)).thenReturn(Optional.of(booking));
+        when(invoices.findByBooking_IdOrderByIdAsc(7L)).thenReturn(List.of(first));
+        when(invoices.saveAndFlush(any(Invoice.class))).thenAnswer(call -> call.getArgument(0));
+
+        var second = service.newDraft(7L);
+        assertEquals("INV-BK-7-2", second.invoiceNumber());
+        assertEquals("draft", second.status());
+        assertEquals("Additional service", ((Map<?, ?>) ((List<?>) second.document().get("lines")).get(0)).get("description"));
+        assertEquals("INV-BK-7", first.getInvoiceNumber());
+    }
 
     @Test
     void savesTotalsFromLinesAndRejectsDiscountAboveLineAmount() {

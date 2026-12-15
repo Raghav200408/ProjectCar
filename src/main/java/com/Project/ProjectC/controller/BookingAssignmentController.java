@@ -52,8 +52,10 @@ public class BookingAssignmentController {
     }
 
     @GetMapping("/technician/{id}")
-    public List<BookingAssignmentsResponse> getAssignments(@PathVariable @Positive Long id) {
-        return service.getAssignments(id);
+    public List<BookingAssignmentsResponse> getAssignments(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "false") boolean includeAllDates) {
+        return service.getAssignments(id, includeAllDates);
     }
 
     @GetMapping("/history")

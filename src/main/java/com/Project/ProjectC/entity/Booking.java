@@ -111,9 +111,6 @@ public class Booking {
     @Column(name = "started_at")
     private OffsetDateTime startedAt;
 
-    @OneToOne(mappedBy = "booking", fetch = FetchType.LAZY)
-    private Invoice invoice;
-
     @AssertTrue(message = "Select either a service catalog or an individual service, not both")
     public boolean isServiceSelectionValid() {
         return (serviceCatalog == null) != (serviceItem == null);

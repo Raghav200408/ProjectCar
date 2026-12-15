@@ -50,10 +50,22 @@ public class BookingAssignmentService {
         if (isTerminal(booking.getStatus())) {
             throw badRequest("A completed, cancelled, or rejected booking cannot be assigned.");
         }
-        TechnicianProfile technician = technician(request.getTechnicianProfileId());
         ManagerProfile manager = manager(request.getAssignedByManagerId());
         if (!manager.getUser().getId().equals(actorUserId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only assign bookings as your manager account.");
+        }
+        TechnicianProfile technician;
+        if (Boolean.TRUE.equals(request.getAssignToSelf())) {
+            technician = technicians.findByUser_Id(actorUserId).orElseGet(() -> {
+                TechnicianProfile profile = new TechnicianProfile();
+                profile.setUser(manager.getUser());
+                profile.setEmployeeCode("MGR-" + actorUserId);
+                profile.setSpecialization("Manager");
+                profile.setAvailabilityStatus("available");
+                return technicians.saveAndFlush(profile);
+            });
+        } else {
+            technician = technician(request.getTechnicianProfileId());
         }
         List<BookingAssignment> existing = assignments.findAllForUpdateByBookingId(booking.getId());
         // One row per booking and technician (unique key): reuse it if that technician was removed before.
@@ -191,14 +203,14 @@ public class BookingAssignmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookingAssignmentsResponse> getAssignments(Long id) {
+    public List<BookingAssignmentsResponse> getAssignments(Long id, boolean includeAllDates) {
         List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
                 .orElseThrow(() -> notFound("Booking assignments not found."));
         LocalDate today = LocalDate.now();
         List<BookingAssignmentsResponse> res = new ArrayList<>();
         for (BookingAssignment assignment : ids) {
             Booking booking = assignment.getBooking();
-            if (!today.equals(booking.getPreferredDate())) {
+            if (!includeAllDates && !today.equals(booking.getPreferredDate())) {
                 continue;
             }
             // Do not show the technician jobs that were taken away (reassign) or cancelled.

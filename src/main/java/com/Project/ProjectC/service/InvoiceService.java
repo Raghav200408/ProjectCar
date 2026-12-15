@@ -31,12 +31,34 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceResponseDTO draftForBooking(Long bookingId) {
-        return invoices.findByBooking_Id(bookingId).map(this::syncNewParts)
-                .orElseGet(() -> createDraft(bookingId));
+        return invoices.findByBooking_IdOrderByIdAsc(bookingId).stream()
+                .filter(invoice -> "draft".equals(invoice.getStatus()))
+                .findFirst().map(this::syncNewParts).orElseGet(() -> createDraft(bookingId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<InvoiceResponseDTO> forBooking(Long bookingId) {
+        if (!bookings.existsById(bookingId)) throw error(HttpStatus.NOT_FOUND, "Booking not found.");
+        return invoices.findByBooking_IdOrderByIdAsc(bookingId).stream()
+                .map(InvoiceResponseDTO::new).toList();
+    }
+
+    @Transactional
+    public InvoiceResponseDTO newDraft(Long bookingId) {
+        Booking booking = bookings.findForUpdate(bookingId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Booking not found."));
+        if (invoices.findByBooking_IdOrderByIdAsc(bookingId).stream()
+                .anyMatch(invoice -> "draft".equals(invoice.getStatus()))) {
+            throw error(HttpStatus.CONFLICT, "Finalize the current draft before creating another invoice.");
+        }
+        return createDraft(booking);
     }
 
     private InvoiceResponseDTO syncNewParts(Invoice invoice) {
-        if (!"draft".equals(invoice.getStatus())) return new InvoiceResponseDTO(invoice);
+        if (!"draft".equals(invoice.getStatus())
+                || !invoice.getInvoiceNumber().equals("INV-" + invoice.getBooking().getBookingReference())) {
+            return new InvoiceResponseDTO(invoice);
+        }
         List<Map<String, Object>> lines = new ArrayList<>();
         Object storedLines = invoice.getDocument().get("lines");
         if (storedLines instanceof List<?> stored) {
@@ -73,9 +95,16 @@ public class InvoiceService {
     private InvoiceResponseDTO createDraft(Long bookingId) {
         Booking booking = bookings.findDetailedById(bookingId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Booking not found."));
+        return createDraft(booking);
+    }
+
+    private InvoiceResponseDTO createDraft(Booking booking) {
+        Long bookingId = booking.getId();
         Invoice invoice = new Invoice();
         invoice.setBooking(booking);
-        invoice.setInvoiceNumber("INV-" + booking.getBookingReference());
+        int sequence = invoices.findByBooking_IdOrderByIdAsc(bookingId).size() + 1;
+        invoice.setInvoiceNumber("INV-" + booking.getBookingReference()
+                + (sequence == 1 ? "" : "-" + sequence));
         invoice.setCurrency(booking.getCurrency());
         Map<String, Object> document = new LinkedHashMap<>();
         document.put("invoiceDate", LocalDate.now(ZoneId.of("Asia/Kolkata")).toString());
@@ -92,14 +121,17 @@ public class InvoiceService {
         document.put("cgst", 9);
         document.put("sgst", 9);
         List<Map<String, Object>> lines = new ArrayList<>();
-        if (booking.getServiceSelections().isEmpty()) {
+        if (sequence > 1) {
+            lines.add(serviceLine("Additional service", BigDecimal.ZERO));
+        } else if (booking.getServiceSelections().isEmpty()) {
             lines.add(serviceLine(
                     booking.getServiceDisplayName(), booking.getBookingPrice()));
         } else {
             booking.getServiceSelections().forEach(selection ->
                     lines.add(serviceLine(selection.getName(), selection.getPrice())));
         }
-        for (BookingPart part : parts.findByBooking_IdOrderByCreatedAtAsc(bookingId)) {
+        for (BookingPart part : sequence == 1
+                ? parts.findByBooking_IdOrderByCreatedAtAsc(bookingId) : List.<BookingPart>of()) {
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("kind", "part");
             line.put("bookingPartId", part.getId());

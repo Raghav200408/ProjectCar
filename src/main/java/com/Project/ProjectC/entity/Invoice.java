@@ -16,8 +16,8 @@ import org.hibernate.type.SqlTypes;
 public class Invoice {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "booking_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
     @Column(name = "invoice_number", nullable = false, unique = true, length = 40)
     private String invoiceNumber;
