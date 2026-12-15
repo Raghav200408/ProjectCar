@@ -11,7 +11,8 @@ import java.time.OffsetDateTime;
 @Setter
 public class BookingAssignmentRequestDTO {
     @NotNull @Positive private Long bookingId;
-    @NotNull @Positive private Long technicianProfileId;
+    @Positive private Long technicianProfileId;
+    private Boolean assignToSelf;
     @NotNull @Positive private Long assignedByManagerId;
 
     @Pattern(

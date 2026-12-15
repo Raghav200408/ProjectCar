@@ -24,6 +24,16 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.draftForBooking(bookingId));
     }
 
+    @GetMapping("/booking/{bookingId}")
+    public List<InvoiceResponseDTO> forBooking(@PathVariable @Positive Long bookingId) {
+        return service.forBooking(bookingId);
+    }
+
+    @PostMapping("/booking/{bookingId}/new")
+    public ResponseEntity<InvoiceResponseDTO> newDraft(@PathVariable @Positive Long bookingId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.newDraft(bookingId));
+    }
+
     @PutMapping("/{id}")
     public InvoiceResponseDTO save(@PathVariable @Positive Long id,
             @Valid @RequestBody InvoiceUpdateRequestDTO request) {

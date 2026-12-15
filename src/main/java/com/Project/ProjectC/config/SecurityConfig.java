@@ -96,8 +96,12 @@ public class SecurityConfig {
                                         .requestMatchers(HttpMethod.PUT, "/api/bookingParts/*/status")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookingParts/*/work-status")
-                                        .hasRole("TECHNICIAN")
+                                        .hasAnyRole("TECHNICIAN", "MANAGER")
                                         .requestMatchers(HttpMethod.POST, "/api/invoices/booking/*", "/api/invoices/*/finalize")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.POST, "/api/invoices/booking/*/new")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.GET, "/api/invoices/booking/*")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.PUT, "/api/invoices/*")
                                         .hasRole("MANAGER")
@@ -168,7 +172,7 @@ public class SecurityConfig {
                                                 HttpMethod.POST,
                                                 "/api/bookings/*/inspection-media",
                                                 "/api/bookings/*/inspection-media/upload-signature")
-                                        .hasRole("TECHNICIAN")
+                                        .hasAnyRole("TECHNICIAN", "MANAGER")
                                         .requestMatchers(HttpMethod.GET, "/api/bookings/*/inspection-media")
                                         .hasAnyRole("MANAGER", "TECHNICIAN", "CUSTOMER")
                                         .requestMatchers(HttpMethod.DELETE, "/api/inspection-media/*")

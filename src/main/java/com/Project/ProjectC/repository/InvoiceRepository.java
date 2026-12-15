@@ -12,7 +12,7 @@ import jakarta.persistence.LockModeType;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     @EntityGraph(attributePaths = "booking")
-    Optional<Invoice> findByBooking_Id(Long bookingId);
+    List<Invoice> findByBooking_IdOrderByIdAsc(Long bookingId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Invoice i where i.id = :id")
     Optional<Invoice> findLockedById(@Param("id") Long id);
