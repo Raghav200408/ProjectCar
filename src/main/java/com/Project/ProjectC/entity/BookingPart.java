@@ -33,6 +33,9 @@ public class BookingPart {
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
 
+    @Column(name = "customer_approval", length = 20)
+    private String customerApproval = "pending";
+
     @Column(name = "status", nullable = false, length = 20)
     private String status = "requested";
 

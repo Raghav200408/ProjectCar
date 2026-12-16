@@ -14,12 +14,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BookingPartStatusTest {
     @Mock BookingPartRepository parts;
     @Mock BookingRepository bookings;
+    @Mock NotificationService notifications;
     @InjectMocks BookingPartService service;
 
     private BookingPart part(Long id, Booking booking, String status) {
@@ -30,7 +32,21 @@ class BookingPartStatusTest {
         part.setQuantity(1);
         part.setUnitPrice(BigDecimal.ONE);
         part.setStatus(status);
+        part.setCustomerApproval("approved");
         return part;
+    }
+
+    @Test void managerCannotOrderPartBeforeCustomerApproval() {
+        Booking booking = new Booking();
+        booking.setId(1L);
+        BookingPart quoted = part(10L, booking, "requested");
+        quoted.setCustomerApproval("pending");
+        when(parts.findById(10L)).thenReturn(Optional.of(quoted));
+        when(bookings.findForUpdate(1L)).thenReturn(Optional.of(booking));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.updateStatus(10L, "ordered"));
+        assertEquals("requested", quoted.getStatus());
     }
 
     @Test void lastArrivalMakesBookingReadyForAssignment() {

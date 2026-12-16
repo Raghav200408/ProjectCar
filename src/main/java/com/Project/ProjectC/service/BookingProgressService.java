@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
@@ -32,10 +33,12 @@ public class BookingProgressService {
     public record ChecklistProgress(Long id, String checklist, String item, String type,
                                     String result, String notes, String technician,
                                     OffsetDateTime updatedAt) {}
-    public record PartProgress(Long id, String name, Integer quantity, String orderStatus,
+    public record PartProgress(Long id, String name, Integer quantity, BigDecimal unitPrice,
+                               String customerApproval, String orderStatus,
                                String workStatus, OffsetDateTime updatedAt) {
         public PartProgress(BookingPart part) {
-            this(part.getId(), part.getName(), part.getQuantity(), part.getStatus(),
+            this(part.getId(), part.getName(), part.getQuantity(), part.getUnitPrice(),
+                    part.getCustomerApproval() == null ? "approved" : part.getCustomerApproval(), part.getStatus(),
                     part.getWorkStatus(), part.getUpdatedAt());
         }
     }
