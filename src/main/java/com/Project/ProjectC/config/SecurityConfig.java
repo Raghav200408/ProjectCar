@@ -97,6 +97,8 @@ public class SecurityConfig {
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookingParts/*/work-status")
                                         .hasAnyRole("TECHNICIAN", "MANAGER")
+                                        .requestMatchers(HttpMethod.PUT, "/api/bookingParts/*/approval")
+                                        .hasRole("CUSTOMER")
                                         .requestMatchers(HttpMethod.POST, "/api/invoices/booking/*", "/api/invoices/*/finalize")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.POST, "/api/invoices/booking/*/new")

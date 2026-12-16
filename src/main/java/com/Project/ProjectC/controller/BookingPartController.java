@@ -5,6 +5,7 @@ import com.Project.ProjectC.model.BookingPartOptionDTO;
 import com.Project.ProjectC.model.BookingPartsRequestDTO;
 import com.Project.ProjectC.model.BookingPartStatusRequestDTO;
 import com.Project.ProjectC.model.BookingPartWorkStatusRequestDTO;
+import com.Project.ProjectC.model.BookingPartApprovalRequestDTO;
 import com.Project.ProjectC.security.service.CustomUserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.Project.ProjectC.service.BookingPartService;
@@ -60,5 +61,12 @@ public class BookingPartController {
             @Valid @RequestBody BookingPartWorkStatusRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails principal) {
         return service.updateWorkStatus(id, request, principal);
+    }
+
+    @PutMapping("/{id}/approval")
+    public BookingPartResponseDTO decideApproval(@PathVariable @Positive Long id,
+            @Valid @RequestBody BookingPartApprovalRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return service.decideApproval(id, request.decision(), principal);
     }
 }

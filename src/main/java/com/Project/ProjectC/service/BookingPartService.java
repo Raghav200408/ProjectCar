@@ -75,6 +75,10 @@ public class BookingPartService {
                 .orElseThrow(() -> notFound("Booking part not found."));
         Booking booking = bookings.findForUpdate(part.getBooking().getId())
                 .orElseThrow(() -> notFound("Booking not found."));
+        if (!"requested".equals(status) && !"cancelled".equals(status)
+                && !customerApproved(part)) {
+            throw badRequest("The customer must approve this part before it can be ordered or installed.");
+        }
         part.setStatus(status);
         BookingPartResponseDTO response = new BookingPartResponseDTO(bookingParts.saveAndFlush(part));
         reconcileArrivalStatus(booking);
@@ -87,7 +91,8 @@ public class BookingPartService {
                 || "all_parts_arrived".equals(booking.getStatus())) {
             List<BookingPart> linked = bookingParts.findByBooking_IdOrderByCreatedAtAsc(booking.getId());
             List<BookingPart> active = linked.stream()
-                    .filter(item -> !"cancelled".equals(item.getStatus())).toList();
+                    .filter(item -> !"cancelled".equals(item.getStatus())
+                            && !"declined".equals(item.getCustomerApproval())).toList();
             boolean allArrived = !active.isEmpty() && active.stream()
                     .allMatch(item -> "arrived".equals(item.getStatus())
                             || "installed".equals(item.getStatus()));
@@ -112,11 +117,37 @@ public class BookingPartService {
         if (!assigned) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Start this assigned job before updating parts.");
         }
+        if (!"pending".equals(request.status()) && !customerApproved(part)) {
+            throw badRequest("The customer must approve this part before installation work begins.");
+        }
         part.setWorkStatus(request.status());
         if (request.technicianNotes() != null) part.setTechnicianNotes(request.technicianNotes().trim());
         if (request.imageBase64() != null) part.setImageBase64(
                 request.imageBase64().isBlank() ? null : request.imageBase64());
         return new BookingPartResponseDTO(bookingParts.saveAndFlush(part));
+    }
+
+    @Transactional
+    public BookingPartResponseDTO decideApproval(Long id, String decision, CustomUserDetails principal) {
+        BookingPart part = bookingParts.findById(id)
+                .orElseThrow(() -> notFound("Booking part not found."));
+        Booking booking = part.getBooking();
+        if (principal == null || !booking.getCustomer().getId().equals(principal.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        if (!"requested".equals(part.getStatus())) {
+            throw badRequest("Approval cannot be changed after the part order has been processed.");
+        }
+        part.setCustomerApproval(decision);
+        BookingPartResponseDTO response = new BookingPartResponseDTO(bookingParts.saveAndFlush(part));
+        notifications.notifyManagers(booking, "part_approval", "Part " + decision,
+                "Customer " + decision + " ordering and installation of " + part.getName()
+                        + " for booking " + booking.getBookingReference() + ".");
+        return response;
+    }
+
+    private boolean customerApproved(BookingPart part) {
+        return part.getCustomerApproval() == null || "approved".equals(part.getCustomerApproval());
     }
 
     private BookingPart toBookingPart(Booking booking, BookingPartItemRequestDTO request) {
