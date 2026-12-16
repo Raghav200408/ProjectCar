@@ -34,6 +34,12 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.newDraft(bookingId));
     }
 
+    @PostMapping("/booking/{bookingId}/parts/{partId}")
+    public InvoiceResponseDTO addApprovedPart(@PathVariable @Positive Long bookingId,
+            @PathVariable @Positive Long partId) {
+        return service.addApprovedPart(bookingId, partId);
+    }
+
     @PutMapping("/{id}")
     public InvoiceResponseDTO save(@PathVariable @Positive Long id,
             @Valid @RequestBody InvoiceUpdateRequestDTO request) {

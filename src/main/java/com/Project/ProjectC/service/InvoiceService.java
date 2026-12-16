@@ -33,7 +33,54 @@ public class InvoiceService {
     public InvoiceResponseDTO draftForBooking(Long bookingId) {
         return invoices.findByBooking_IdOrderByIdAsc(bookingId).stream()
                 .filter(invoice -> "draft".equals(invoice.getStatus()))
-                .findFirst().map(this::syncNewParts).orElseGet(() -> createDraft(bookingId));
+                .findFirst().map(InvoiceResponseDTO::new).orElseGet(() -> createDraft(bookingId));
+    }
+
+    @Transactional
+    public InvoiceResponseDTO addApprovedPart(Long bookingId, Long partId) {
+        BookingPart part = parts.findById(partId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Part not found."));
+        if (!part.getBooking().getId().equals(bookingId))
+            throw error(HttpStatus.BAD_REQUEST, "Part does not belong to this booking.");
+        if (!"approved".equals(part.getCustomerApproval()) || "cancelled".equals(part.getStatus()))
+            throw error(HttpStatus.CONFLICT, "Customer approval is required before adding this part to an invoice.");
+        List<Invoice> bookingInvoices = invoices.findByBooking_IdOrderByIdAsc(bookingId);
+        for (Invoice existing : bookingInvoices) {
+            if (hasPartLine(existing, partId))
+                throw error(HttpStatus.CONFLICT, "This part is already on an invoice.");
+        }
+        Invoice invoice = bookingInvoices.stream().filter(row -> "draft".equals(row.getStatus()))
+                .findFirst().orElseThrow(() -> error(HttpStatus.CONFLICT, "Create an invoice draft first."));
+        Map<String, Object> document = new LinkedHashMap<>(invoice.getDocument());
+        List<Map<String, Object>> lines = copyLines(document.get("lines"));
+        Map<String, Object> line = new LinkedHashMap<>();
+        line.put("kind", "part");
+        line.put("bookingPartId", partId);
+        line.put("description", part.getName());
+        line.put("qty", part.getQuantity());
+        line.put("rate", part.getUnitPrice());
+        line.put("discount", 0);
+        lines.add(line);
+        document.put("lines", lines);
+        calculate(invoice, document);
+        return new InvoiceResponseDTO(invoices.saveAndFlush(invoice));
+    }
+
+    private boolean hasPartLine(Invoice invoice, Long partId) {
+        return copyLines(invoice.getDocument().get("lines")).stream()
+                .anyMatch(line -> String.valueOf(partId).equals(String.valueOf(line.get("bookingPartId"))));
+    }
+
+    private List<Map<String, Object>> copyLines(Object storedLines) {
+        List<Map<String, Object>> lines = new ArrayList<>();
+        if (storedLines instanceof List<?> stored) for (Object entry : stored) {
+            if (entry instanceof Map<?, ?> values) {
+                Map<String, Object> copy = new LinkedHashMap<>();
+                values.forEach((key, value) -> copy.put(String.valueOf(key), value));
+                lines.add(copy);
+            }
+        }
+        return lines;
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +119,7 @@ public class InvoiceService {
         }
         boolean changed = false;
         for (BookingPart part : parts.findByBooking_IdOrderByCreatedAtAsc(invoice.getBooking().getId())) {
+            if (!"approved".equals(part.getCustomerApproval())) continue;
             if (lines.stream().anyMatch(line -> String.valueOf(part.getId()).equals(String.valueOf(line.get("bookingPartId"))))) continue;
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("kind", "part");
@@ -130,17 +178,6 @@ public class InvoiceService {
             booking.getServiceSelections().forEach(selection ->
                     lines.add(serviceLine(selection.getName(), selection.getPrice())));
         }
-        for (BookingPart part : sequence == 1
-                ? parts.findByBooking_IdOrderByCreatedAtAsc(bookingId) : List.<BookingPart>of()) {
-            Map<String, Object> line = new LinkedHashMap<>();
-            line.put("kind", "part");
-            line.put("bookingPartId", part.getId());
-            line.put("description", part.getName());
-            line.put("qty", part.getQuantity());
-            line.put("rate", part.getUnitPrice());
-            line.put("discount", 0);
-            lines.add(line);
-        }
         document.put("lines", lines);
         calculate(invoice, document);
         return new InvoiceResponseDTO(invoices.saveAndFlush(invoice));
@@ -170,7 +207,6 @@ public class InvoiceService {
         Invoice invoice = invoices.findLockedById(id)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Invoice not found."));
         if (!"draft".equals(invoice.getStatus())) throw error(HttpStatus.CONFLICT, "Invoice is already final.");
-        syncNewParts(invoice);
         calculate(invoice, invoice.getDocument());
         invoice.setStatus("final");
         invoice.setFinalizedAt(OffsetDateTime.now());
