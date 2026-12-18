@@ -151,7 +151,7 @@ public class SecurityConfig {
                                                 "/api/inspections/**")
                                         .hasAnyRole("CUSTOMER", "MANAGER", "TECHNICIAN")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule")
-                                        .hasRole("MANAGER")
+                                        .hasAnyRole("MANAGER", "CUSTOMER")
                                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/status")
                                         .hasAnyRole("MANAGER","TECHNICIAN")
                                         .requestMatchers(HttpMethod.GET, "/api/workshopJobs", "/api/workshopJobs/*", "/api/workshopJobs/*/events")
