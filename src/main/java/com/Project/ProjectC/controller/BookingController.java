@@ -85,8 +85,9 @@ public class BookingController {
 
     @PutMapping("/{id}/reschedule")
     public BookingResponseDTO rescheduleBooking(@PathVariable @Positive Long id,
-            @Valid @RequestBody RescheduleBookingRequestDTO request) {
-        return service.rescheduleBooking(id, request);
+            @Valid @RequestBody RescheduleBookingRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return service.rescheduleBooking(id, request, principal);
     }
 
     @PutMapping("/{id}")

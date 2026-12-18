@@ -270,8 +270,15 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponseDTO rescheduleBooking(Long id, RescheduleBookingRequestDTO request) {
+    public BookingResponseDTO rescheduleBooking(Long id, RescheduleBookingRequestDTO request,
+            CustomUserDetails principal) {
         Booking booking = bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
+        boolean manager = principal != null && principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
+        if (!manager && (principal == null || booking.getCustomer() == null
+                || !booking.getCustomer().getId().equals(principal.getUserId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only reschedule your own bookings.");
+        }
         if (!java.util.Set.of("requested", "confirmed", "assigned").contains(booking.getStatus())) {
             throw badRequest("Only pending, confirmed, or assigned bookings can be rescheduled.");
         }
@@ -279,14 +286,16 @@ public class BookingService {
             throw badRequest("New appointment must be in the future.");
         }
         // Workshop-local date: the client sends UTC, so a late-evening time can be on the next UTC day.
-        dateRules.checkOpen(request.getScheduledAt().atZoneSameInstant(dateRules.zone()).toLocalDate());
-        if (booking.getPreferredDate().equals(request.getScheduledAt().toLocalDate())
-                && booking.getPreferredTime().equals(formatPreferredTime(request.getScheduledAt()))) {
+        OffsetDateTime workshopTime = request.getScheduledAt().atZoneSameInstant(dateRules.zone()).toOffsetDateTime();
+        dateRules.checkOpen(workshopTime.toLocalDate());
+        if (!manager) dateRules.checkCustomerWindow(workshopTime.toLocalDate());
+        if (booking.getPreferredDate().equals(workshopTime.toLocalDate())
+                && booking.getPreferredTime().equals(formatPreferredTime(workshopTime))) {
             throw badRequest("Select a different appointment time.");
         }
         booking.setPreviousScheduledAt(toScheduledAt(booking));
-        booking.setPreferredDate(request.getScheduledAt().toLocalDate());
-        booking.setPreferredTime(formatPreferredTime(request.getScheduledAt()));
+        booking.setPreferredDate(workshopTime.toLocalDate());
+        booking.setPreferredTime(formatPreferredTime(workshopTime));
         booking.setRescheduledAt(OffsetDateTime.now());
         booking.setRescheduleReason(request.getReason().trim());
         return new BookingResponseDTO(bookings.saveAndFlush(booking));
