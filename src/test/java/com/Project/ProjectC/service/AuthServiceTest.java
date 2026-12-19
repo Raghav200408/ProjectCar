@@ -7,6 +7,7 @@ import com.Project.ProjectC.entity.Role;
 import com.Project.ProjectC.entity.User;
 import com.Project.ProjectC.model.LoginRequestDTO;
 import com.Project.ProjectC.repository.UserRepository;
+import com.Project.ProjectC.repository.RoleRepository;
 import com.Project.ProjectC.security.jwt.JwtUtil;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class AuthServiceTest {
         users = mock(UserRepository.class);
         encoder = new BCryptPasswordEncoder(4);
         jwtUtil = new JwtUtil("test-only-secret-for-projectcar-0123456789", 3600000);
-        service = new AuthService(users, encoder, jwtUtil);
+        service = new AuthService(users, encoder, jwtUtil, mock(RoleRepository.class));
     }
 
     private LoginRequestDTO request() {
