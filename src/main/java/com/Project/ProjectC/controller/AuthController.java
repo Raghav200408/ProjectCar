@@ -2,6 +2,7 @@ package com.Project.ProjectC.controller;
 
 import com.Project.ProjectC.model.LoginRequestDTO;
 import com.Project.ProjectC.model.LoginResponseDTO;
+import com.Project.ProjectC.model.GoogleLoginRequestDTO;
 import com.Project.ProjectC.model.UserResponseDTO;
 import com.Project.ProjectC.security.service.CustomUserDetails;
 import com.Project.ProjectC.service.AuthService;
@@ -27,6 +28,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponseDTO> google(@Valid @RequestBody GoogleLoginRequestDTO request) {
+        return ResponseEntity.ok(authService.google(request.credential()));
     }
 
     @GetMapping("/me")

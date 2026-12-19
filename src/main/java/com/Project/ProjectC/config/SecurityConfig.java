@@ -43,6 +43,8 @@ public class SecurityConfig {
                                                 "/api/users/register/technician",
                                                 "/api/auth/login")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/google")
+                                        .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/auth/me")
                                         .authenticated()
                                         .requestMatchers("/api/notifications", "/api/notifications/**")
