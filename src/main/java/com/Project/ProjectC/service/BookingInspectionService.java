@@ -82,6 +82,14 @@ public class BookingInspectionService {
     }
 
     @Transactional
+    public BookingInspectionResponseDTO updateResult(Long id, String result) {
+        BookingInspection inspection = inspections.findForUpdate(id)
+                .orElseThrow(() -> notFound("Booking inspection not found."));
+        inspection.setResult(result);
+        return response(inspections.saveAndFlush(inspection));
+    }
+
+    @Transactional
     public BookingInspectionResponseDTO update(
             Long id, BookingInspectionRequestDTO request) {
         BookingInspection inspection =

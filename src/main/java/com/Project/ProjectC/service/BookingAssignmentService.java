@@ -271,6 +271,12 @@ public class BookingAssignmentService {
         BookingAssignment assignment =
                 assignments.findForUpdate(id)
                         .orElseThrow(() -> notFound("Booking assignment not found."));
+        if ("in_progress".equals(request.getStatus())
+                && assignments.findByTechnicianProfile_Id(assignment.getTechnicianProfile().getId())
+                        .orElse(List.of()).stream()
+                        .anyMatch(other -> !other.getId().equals(id) && "in_progress".equals(other.getStatus()))) {
+            throw badRequest("Pause or complete your current job before starting another.");
+        }
         validateImmutableFields(assignment, request);
         if ("ready_for_pickup".equals(assignment.getBooking().getStatus())) {
             throw badRequest("A booking ready for pickup cannot be changed by the technician.");
