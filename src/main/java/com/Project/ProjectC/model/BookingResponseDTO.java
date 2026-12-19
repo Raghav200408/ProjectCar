@@ -40,6 +40,8 @@ public class BookingResponseDTO {
     private final OffsetDateTime createdAt;
     private final OffsetDateTime updatedAt;
     private final OffsetDateTime cancelledAt;
+    private final String cancelledBy;
+    private final String cancellationReason;
     private final OffsetDateTime completedAt;
     private final OffsetDateTime startedAt;
 
@@ -76,6 +78,8 @@ public class BookingResponseDTO {
         createdAt = booking.getCreatedAt();
         updatedAt = booking.getUpdatedAt();
         cancelledAt = booking.getCancelledAt();
+        cancelledBy = booking.getCancelledBy();
+        cancellationReason = booking.getCancellationReason();
         completedAt = booking.getCompletedAt();
         startedAt = booking.getStartedAt();
     }

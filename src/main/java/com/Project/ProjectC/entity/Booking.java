@@ -104,6 +104,12 @@ public class Booking {
     @Column(name = "cancelled_at")
     private OffsetDateTime cancelledAt;
 
+    @Column(name = "cancelled_by", length = 100)
+    private String cancelledBy;
+
+    @Column(name = "cancellation_reason", columnDefinition = "text")
+    private String cancellationReason;
+
     @Column(name = "completed_at")
     private OffsetDateTime completedAt;
 

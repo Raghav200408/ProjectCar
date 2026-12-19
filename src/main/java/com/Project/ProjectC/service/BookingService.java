@@ -357,7 +357,12 @@ public class BookingService {
     }
 
     @Transactional
-    public ResponseEntity<String> updateStatus(Long id, String status, CustomUserDetails principal)
+    public ResponseEntity<String> updateStatus(Long id, String status, CustomUserDetails principal) {
+        return updateStatus(id, status, null, principal);
+    }
+
+    @Transactional
+    public ResponseEntity<String> updateStatus(Long id, String status, String reason, CustomUserDetails principal)
     {
         Optional<Booking> optionalBooking = bookings.findForUpdate(id);
         if(optionalBooking.isEmpty())
@@ -365,6 +370,14 @@ public class BookingService {
             return ResponseEntity.badRequest().body("Incorrect booking id provided");
         }
         Booking booking = optionalBooking.get();
+        if ("cancelled".equals(status)) {
+            boolean manager = principal != null && principal.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
+            if (!manager && (principal == null || !booking.getCustomer().getId().equals(principal.getUserId())))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only cancel your own bookings.");
+            if (java.util.Set.of("completed", "ready_for_pickup", "cancelled", "rejected").contains(booking.getStatus()))
+                throw badRequest("This booking can no longer be cancelled.");
+        }
         if ("ready_for_pickup".equals(status)) {
             boolean manager = principal != null && principal.getAuthorities().stream()
                     .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
@@ -373,6 +386,13 @@ public class BookingService {
                 throw badRequest("Only completed bookings can be marked ready for pickup.");
         }
         String previousStatus = booking.getStatus();
+        if ("cancelled".equals(status)) {
+            if (reason == null || reason.isBlank()) throw badRequest("Enter a cancellation reason.");
+            booking.setCancellationReason(reason.trim());
+            boolean manager = principal != null && principal.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
+            booking.setCancelledBy(manager ? "Manager" : "Customer");
+        }
         booking.setStatus(status);
         applyStatusTimestamps(booking, status);
         bookings.save(booking);

@@ -49,4 +49,14 @@ public class BookingInspectionController {
             @Valid @RequestBody BookingInspectionRequestDTO request) {
         return service.update(id, request);
     }
+
+    @PatchMapping("/{id}/result")
+    public BookingInspectionResponseDTO updateResult(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody ResultUpdate request) {
+        return service.updateResult(id, request.result());
+    }
+
+    public record ResultUpdate(
+            @NotNull @Pattern(regexp = "good|attention_required|critical|suggest_upgrade|urgent_upgrade|client_concern|not_applicable|done|replaced") String result) {}
 }

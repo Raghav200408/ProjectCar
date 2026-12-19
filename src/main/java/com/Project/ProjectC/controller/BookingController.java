@@ -102,6 +102,6 @@ public class BookingController {
             @PathVariable @Positive Long id,
             @Valid @RequestBody TechnicianBookingStatusUpdate req,
             @AuthenticationPrincipal CustomUserDetails principal) {
-        return service.updateStatus(id, req.status(), principal);
+        return service.updateStatus(id, req.status(), req.reason(), principal);
     }
 }

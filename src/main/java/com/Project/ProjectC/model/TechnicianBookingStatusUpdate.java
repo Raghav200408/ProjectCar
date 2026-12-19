@@ -9,4 +9,5 @@ public record TechnicianBookingStatusUpdate(
                 regexp = "assigned|rejected|in_progress|paused|waiting_for_parts|completed|ready_for_pickup|cancelled",
                 message = "Invalid booking status")
         @NotBlank(message = "status must not be empty")
-        String status) {}
+        String status,
+        String reason) {}

@@ -143,6 +143,8 @@ public class SecurityConfig {
                                                 "/api/serviceChecklists/**",
                                                 "/api/serviceChecklistItems/**")
                                         .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.PATCH, "/api/bookingInspections/*/result")
+                                        .hasRole("MANAGER")
                                         .requestMatchers("/api/bookingInspections/**")
                                         .permitAll()
                                         .requestMatchers(
