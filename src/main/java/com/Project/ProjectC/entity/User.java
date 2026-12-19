@@ -27,6 +27,9 @@ public class User {
     @Column(nullable = false, length = 320)
     private String email;
 
+    @Column(name = "google_subject", unique = true, length = 255)
+    private String googleSubject;
+
     @Column(length = 20)
     private String phone;
 
