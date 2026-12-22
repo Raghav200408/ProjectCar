@@ -15,6 +15,7 @@ import com.Project.ProjectC.repository.UserRepository;
 import com.Project.ProjectC.security.jwt.JwtUtil;
 import com.Project.ProjectC.security.service.CustomUserDetailsService;
 import com.Project.ProjectC.service.AuthService;
+import com.Project.ProjectC.service.PasswordService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +37,7 @@ import java.util.Optional;
 class AuthControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean AuthService service;
+    @MockitoBean PasswordService passwordService;
     @MockitoBean UserRepository users;
     @Autowired JwtUtil jwtUtil;
 

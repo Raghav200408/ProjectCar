@@ -74,15 +74,15 @@ class UserServiceTest {
     }
 
     @Test
-    void updateCustomerUsesSameDtoAndHashesOptionalPassword() {
+    void updateCustomerDoesNotChangePassword() {
         User user = existingUser("customer");
         when(users.findForUpdate(42L)).thenReturn(Optional.of(user));
         when(users.saveAndFlush(user)).thenReturn(user);
-        when(encoder.encode("NewPassword@123")).thenReturn("new-hash");
         var request = updateRequest();
         request.setPassword("NewPassword@123");
         service.updateCustomer(42L, request);
-        assertEquals("new-hash", user.getPassword());
+        assertEquals("existing-hash", user.getPassword());
+        verifyNoInteractions(encoder);
     }
 
     @Test

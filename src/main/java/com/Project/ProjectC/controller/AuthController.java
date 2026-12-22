@@ -6,6 +6,10 @@ import com.Project.ProjectC.model.GoogleLoginRequestDTO;
 import com.Project.ProjectC.model.UserResponseDTO;
 import com.Project.ProjectC.security.service.CustomUserDetails;
 import com.Project.ProjectC.service.AuthService;
+import com.Project.ProjectC.service.PasswordService;
+import com.Project.ProjectC.model.ForgotPasswordRequestDTO;
+import com.Project.ProjectC.model.ResetPasswordRequestDTO;
+import com.Project.ProjectC.model.ChangePasswordRequestDTO;
 
 import jakarta.validation.Valid;
 
@@ -24,6 +28,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
+    private final PasswordService passwordService;
+    @PostMapping("/forgot-password") public ResponseEntity<Void> forgot(@Valid @RequestBody ForgotPasswordRequestDTO request){passwordService.requestReset(request.email());return ResponseEntity.accepted().build();}
+    @PostMapping("/reset-password") public ResponseEntity<Void> reset(@Valid @RequestBody ResetPasswordRequestDTO request){passwordService.reset(request.token(),request.newPassword());return ResponseEntity.noContent().build();}
+    @PostMapping("/change-password") public ResponseEntity<Void> change(@Valid @RequestBody ChangePasswordRequestDTO request,@AuthenticationPrincipal CustomUserDetails principal){passwordService.change(principal.getUserId(),request.currentPassword(),request.newPassword());return ResponseEntity.noContent().build();}
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {

@@ -261,6 +261,9 @@ public class TechnicianScheduleService {
     /** Reads the free-text preferred_time. Returns null when it cannot be read. */
     static LocalTime parseTime(String text) {
         if (text == null) return null;
+        if ("morning".equalsIgnoreCase(text)) return LocalTime.of(9, 0);
+        if ("afternoon".equalsIgnoreCase(text)) return LocalTime.of(13, 0);
+        if ("evening".equalsIgnoreCase(text)) return LocalTime.of(17, 0);
         Matcher match = TIME.matcher(text);
         if (!match.matches()) return null;
         int hour = Integer.parseInt(match.group(1));

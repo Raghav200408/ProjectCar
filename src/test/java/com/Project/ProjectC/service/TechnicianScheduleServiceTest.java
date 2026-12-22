@@ -40,7 +40,9 @@ class TechnicianScheduleServiceTest {
         assertEquals(LocalTime.of(12, 0), TechnicianScheduleService.parseTime("12:00 PM"));
         assertEquals(LocalTime.of(0, 15), TechnicianScheduleService.parseTime("12:15 AM"));
         assertEquals(LocalTime.of(16, 0), TechnicianScheduleService.parseTime("16:00"));
-        assertNull(TechnicianScheduleService.parseTime("morning"));
+        assertEquals(LocalTime.of(9, 0), TechnicianScheduleService.parseTime("morning"));
+        assertEquals(LocalTime.of(13, 0), TechnicianScheduleService.parseTime("afternoon"));
+        assertEquals(LocalTime.of(17, 0), TechnicianScheduleService.parseTime("evening"));
         assertNull(TechnicianScheduleService.parseTime("13:00 PM"));
         assertNull(TechnicianScheduleService.parseTime(null));
     }

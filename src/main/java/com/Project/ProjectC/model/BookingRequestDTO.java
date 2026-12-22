@@ -25,8 +25,8 @@ public class BookingRequestDTO {
 
     @NotBlank
     @Pattern(
-            regexp = "^(morning|afternoon|no_preference|(?:0[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM))$",
-            message = "Preferred time must be an exact time such as 09:00 AM")
+            regexp = "^(morning|afternoon|evening|no_preference|(?:0[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM))$",
+            message = "Preferred time must be morning, afternoon, or evening")
     private String preferredTime;
 
     @NotBlank

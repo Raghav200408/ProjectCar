@@ -151,9 +151,6 @@ public class UserService {
         if (request.getStatus() != null) {
             user.setStatus(request.getStatus());
         }
-        if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            user.setPassword(passwordEncoder.encode(request.getPassword()));
-        }
     }
 
     @Transactional(readOnly = true)

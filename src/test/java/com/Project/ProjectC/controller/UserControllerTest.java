@@ -8,12 +8,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.Project.ProjectC.config.SecurityConfig;
+import com.Project.ProjectC.entity.Role;
+import com.Project.ProjectC.entity.User;
+import com.Project.ProjectC.security.service.CustomUserDetails;
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.security.jwt.JwtUtil;
 import com.Project.ProjectC.security.service.CustomUserDetailsService;
 import com.Project.ProjectC.service.UserService;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -23,6 +30,25 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(UserController.class)
 @Import(SecurityConfig.class)
 class UserControllerTest {
+    @BeforeEach
+    void signInManager() {
+        Role role = new Role();
+        role.setName("manager");
+        User user = new User();
+        user.setId(42L);
+        user.setEmail("manager@example.com");
+        user.setPassword("unused");
+        user.setStatus("active");
+        user.setRole(role);
+        CustomUserDetails principal = new CustomUserDetails(user);
+        TestSecurityContextHolder.setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, "", principal.getAuthorities()));
+    }
+
+    @AfterEach
+    void signOut() {
+        TestSecurityContextHolder.clearContext();
+    }
     @Autowired MockMvc mvc;
     @MockitoBean UserService service;
     @MockitoBean JwtUtil jwtUtil;

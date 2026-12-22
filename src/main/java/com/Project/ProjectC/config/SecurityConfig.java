@@ -45,6 +45,8 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(HttpMethod.POST, "/api/auth/google")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST,"/api/auth/forgot-password","/api/auth/reset-password").permitAll()
+                                        .requestMatchers(HttpMethod.POST,"/api/auth/change-password").authenticated()
                                         .requestMatchers(HttpMethod.GET, "/api/auth/me")
                                         .authenticated()
                                         .requestMatchers("/api/notifications", "/api/notifications/**")
@@ -60,13 +62,15 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.PUT,
-                                                "/api/users/*",
+                                                "/api/users/*")
+                                        .hasRole("MANAGER")
+                                        .requestMatchers(HttpMethod.PUT,
                                                 "/api/users/customer/*",
                                                 "/api/users/manager/*",
                                                 "/api/users/technician/*",
                                                 "/api/users/*/manager-profile",
                                                 "/api/users/*/technician-profile")
-                                        .permitAll()
+                                        .authenticated()
                                         .requestMatchers(HttpMethod.POST, "/api/vehicles")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.POST, "/api/vehicles/*/report")
