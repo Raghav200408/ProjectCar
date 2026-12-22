@@ -38,8 +38,6 @@ public class BookingAssignmentService {
     private final BookingRepository bookings;
     private final TechnicianProfileRepository technicians;
     private final ManagerProfileRepository managers;
-    private final WorkshopJobRepository workshopJobs;
-    private final WorkshopJobEventRepository workshopJobEvents;
     private final NotificationService notifications;
 
     @Transactional
@@ -112,33 +110,7 @@ public class BookingAssignmentService {
         syncBookingStatus(booking, assignment);
         BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
         notifications.notifyUser(technician.getUser(), booking, "job_assigned", "Job assigned", "Booking " + booking.getBookingReference() + " has been assigned to you.");
-        if ("assigned".equals(assignment.getStatus())) {
-            syncWorkshopJob(booking, technician, actorUserId, actorName, assignment.getNotes());
-        }
         return response;
-    }
-
-    private void syncWorkshopJob(Booking booking, TechnicianProfile technician, Long actorUserId,
-            String actorName, String notes) {
-        WorkshopJob job = workshopJobs.findByBooking_Id(booking.getId()).orElse(null);
-        boolean created = job == null;
-        if (created) {
-            job = new WorkshopJob();
-            job.setReference("JOB-" + java.util.UUID.randomUUID());
-            job.setBooking(booking);
-            job.setStage("assigned");
-        }
-        job.setTechnicianProfile(technician);
-        job = workshopJobs.saveAndFlush(job);
-
-        WorkshopJobEvent event = new WorkshopJobEvent();
-        event.setJob(job);
-        event.setType(created ? "created" : "technician_assigned");
-        event.setNewStage(job.getStage());
-        event.setActorUserId(actorUserId);
-        event.setActorName(actorName);
-        event.setNotes(notes);
-        workshopJobEvents.save(event);
     }
 
     @Transactional(readOnly = true)
