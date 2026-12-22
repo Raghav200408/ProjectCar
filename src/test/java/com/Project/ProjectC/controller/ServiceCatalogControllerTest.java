@@ -12,6 +12,12 @@ import com.Project.ProjectC.security.service.CustomUserDetailsService;
 import com.Project.ProjectC.service.ServiceCatalogService;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.test.context.TestSecurityContextHolder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -23,6 +29,17 @@ import org.springframework.web.server.ResponseStatusException;
 @WebMvcTest(ServiceCatalogController.class)
 @Import(SecurityConfig.class)
 class ServiceCatalogControllerTest {
+    @BeforeEach
+    void signInManager() {
+        var authority = new SimpleGrantedAuthority("ROLE_MANAGER");
+        TestSecurityContextHolder.setAuthentication(
+                new UsernamePasswordAuthenticationToken("manager", "", List.of(authority)));
+    }
+
+    @AfterEach
+    void signOut() {
+        TestSecurityContextHolder.clearContext();
+    }
     @Autowired MockMvc mvc;
     @MockitoBean ServiceCatalogService service;
     @MockitoBean JwtUtil jwtUtil;

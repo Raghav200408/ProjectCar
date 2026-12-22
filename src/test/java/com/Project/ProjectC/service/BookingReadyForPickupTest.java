@@ -20,6 +20,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class BookingReadyForPickupTest {
     @Mock BookingRepository bookings;
+    @Mock NotificationService notifications;
     @Mock CustomUserDetails principal;
     @InjectMocks BookingService service;
 

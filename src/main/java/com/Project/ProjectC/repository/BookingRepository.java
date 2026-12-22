@@ -44,6 +44,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                         (b.preferred_date + case lower(b.preferred_time)
                             when 'morning' then time '09:00'
                             when 'afternoon' then time '13:00'
+                            when 'evening' then time '17:00'
                             when 'no_preference' then time '12:00'
                             else to_timestamp(b.preferred_time, 'HH12:MI AM')::time
                         end)
