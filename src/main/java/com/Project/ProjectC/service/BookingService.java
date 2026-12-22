@@ -428,6 +428,9 @@ public class BookingService {
         if (!"active".equals(customer.getStatus())) {
             throw badRequest("Customer account must be active to create a booking.");
         }
+        if (customer.getPhone() == null || !customer.getPhone().matches("[0-9]{10}")) {
+            throw badRequest("Add a valid 10-digit customer phone number before booking.");
+        }
         return customer;
     }
 

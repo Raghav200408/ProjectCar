@@ -49,3 +49,7 @@ Ask the team for the passwords.
 ## Scripts in `../scripts`
 
 The dump already includes every script. Use the scripts only to update an older database by hand.
+
+After deploying the version that removes the unused workshop board code, run
+`scripts/drop_unused_workshop_tables.sql` manually against that database to remove
+`workshop_job_events` and `workshop_jobs`. The script does not run at application startup.
