@@ -7,6 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.Project.ProjectC.repository.BookingAssignmentRepository;
+import com.Project.ProjectC.repository.BookingRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.config.SecurityConfig;
 import com.Project.ProjectC.entity.Role;
 import com.Project.ProjectC.entity.User;
@@ -28,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(UserController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, AccessRules.class})
 class UserControllerTest {
     @BeforeEach
     void signInManager() {
@@ -50,6 +54,9 @@ class UserControllerTest {
         TestSecurityContextHolder.clearContext();
     }
     @Autowired MockMvc mvc;
+    @MockitoBean VehicleRepository vehicleRecords;
+    @MockitoBean BookingRepository bookingRecords;
+    @MockitoBean BookingAssignmentRepository assignmentRecords;
     @MockitoBean UserService service;
     @MockitoBean JwtUtil jwtUtil;
     @MockitoBean CustomUserDetailsService userDetailsService;
@@ -75,7 +82,7 @@ class UserControllerTest {
     }
 
     @Test
-    void managementReadsAndUpdatesAreAccessibleForApiTesting() throws Exception {
+    void managementReadsAndUpdatesReturnOk() throws Exception {
         mvc.perform(get("/api/users").param("role", "technician").param("status", "active"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/users/42")).andExpect(status().isOk());

@@ -5,6 +5,11 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.Project.ProjectC.repository.BookingAssignmentRepository;
+import com.Project.ProjectC.repository.BookingRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+import com.Project.ProjectC.security.AccessRules;
+import com.Project.ProjectC.security.ManagerByDefault;
 import com.Project.ProjectC.config.SecurityConfig;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.VehicleResponseDTO;
@@ -20,9 +25,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(VehicleController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, AccessRules.class, ManagerByDefault.class})
 class VehicleControllerTest {
     @Autowired MockMvc mvc;
+    @MockitoBean VehicleRepository vehicleRecords;
+    @MockitoBean BookingRepository bookingRecords;
+    @MockitoBean BookingAssignmentRepository assignmentRecords;
     @MockitoBean VehicleService service;
     @MockitoBean JwtUtil jwtUtil;
     @MockitoBean CustomUserDetailsService userDetailsService;
@@ -32,7 +40,7 @@ class VehicleControllerTest {
             """;
 
     @Test
-    void createReturns201WithoutAuthentication() throws Exception {
+    void createReturns201() throws Exception {
         User customer = new User();
         customer.setId(1L);
         customer.setPassword("private-hash");
@@ -49,7 +57,7 @@ class VehicleControllerTest {
     }
 
     @Test
-    void listingAndDetailAreAccessibleWithoutAuthentication() throws Exception {
+    void listingAndDetailReturnOk() throws Exception {
         mvc.perform(get("/api/vehicles").param("customerId", "1").param("status", "active"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/vehicles/42")).andExpect(status().isOk());

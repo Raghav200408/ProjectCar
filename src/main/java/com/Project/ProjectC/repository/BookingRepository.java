@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+    boolean existsByIdAndCustomer_Id(Long id, Long customerId);
+
     @EntityGraph(attributePaths = {"customer", "vehicle", "serviceCatalog", "serviceItem",
             "serviceSelections", "serviceSelections.serviceCatalog", "serviceSelections.serviceItem"})
     Optional<Booking> findDetailedById(Long id);

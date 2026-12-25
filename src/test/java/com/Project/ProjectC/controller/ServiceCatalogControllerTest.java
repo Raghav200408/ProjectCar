@@ -5,6 +5,10 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.Project.ProjectC.repository.BookingAssignmentRepository;
+import com.Project.ProjectC.repository.BookingRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.config.SecurityConfig;
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.security.jwt.JwtUtil;
@@ -27,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 @WebMvcTest(ServiceCatalogController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, AccessRules.class})
 class ServiceCatalogControllerTest {
     @BeforeEach
     void signInManager() {
@@ -41,6 +45,9 @@ class ServiceCatalogControllerTest {
         TestSecurityContextHolder.clearContext();
     }
     @Autowired MockMvc mvc;
+    @MockitoBean VehicleRepository vehicleRecords;
+    @MockitoBean BookingRepository bookingRecords;
+    @MockitoBean BookingAssignmentRepository assignmentRecords;
     @MockitoBean ServiceCatalogService service;
     @MockitoBean JwtUtil jwtUtil;
     @MockitoBean CustomUserDetailsService userDetailsService;
