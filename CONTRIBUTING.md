@@ -1,12 +1,12 @@
 # Contributing to ProjectCar
 
 Use JDK 17 and the Maven wrapper from the repository root. Use a full Git clone
-so Spotless can compare Java files with the adoption commit `6e9b1fc`.
+so Spotless can compare Java files with the shared baseline `0835ae1`.
 For a shallow checkout, run `git fetch --unshallow` first.
 
 ## Before opening a pull request
 
-1. Branch from the intended target using a short topic name such as
+1. For routine changes, branch from `develop` and target `develop` in the PR. Use a short topic name such as
    `feature/booking-reassignment`, `fix/booking-status` or `chore/build-checks`.
 2. Add a regression test for each bug fix. Cover success and rejection paths,
    including persisted state and notifications where relevant.
