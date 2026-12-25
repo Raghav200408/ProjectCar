@@ -1,8 +1,11 @@
 # Viswascar backend + its own Postgres, on the shared Hintmatrix VPS.
+# The same file runs both environments, each with its own folder, .env and database:
+#   production  /opt/viswascar-backend          project viswascar-backend   port 8093
+#   staging     /opt/viswascar-staging/backend  project viswascar-staging   port 8094
 # The Hintmatrix Caddy reaches the API over hintmatrix-edge as
-# viswascar-backend-prod:8080.
-# The host port is bound to 127.0.0.1 only (for debugging over SSH). It is 8093
-# because Hintmatrix uses 8080/8081 and Pustaka uses 8090/8091/8092.
+# viswascar-backend-prod:8080 or viswascar-backend-staging:8080.
+# The host port is bound to 127.0.0.1 only (for debugging over SSH).
+# Hintmatrix uses 8080/8081 and Pustaka uses 8090/8091/8092.
 # Settings and secrets come from .env next to this file (see .env.example).
 
 # Docker keeps at most 30 MB of logs per container.
@@ -48,7 +51,7 @@ services:
       default: {}
       edge:
         aliases:
-          - viswascar-backend-prod
+          - ${BACKEND_NETWORK_ALIAS:-viswascar-backend-prod}
 
 networks:
   edge:
