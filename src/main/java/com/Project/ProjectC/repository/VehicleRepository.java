@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
+    boolean existsByIdAndCustomer_Id(Long id, Long customerId);
+
     @EntityGraph(attributePaths = "customer")
     Optional<Vehicle> findByIdAndDeletedAtIsNull(Long id);
 

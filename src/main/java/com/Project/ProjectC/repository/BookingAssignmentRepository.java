@@ -30,6 +30,10 @@ public interface BookingAssignmentRepository
     @EntityGraph(attributePaths = {"booking", "technicianProfile", "assignedByManager"})
     Optional<BookingAssignment> findFirstByBooking_IdOrderByAssignedAtDesc(Long bookingId);
 
+    boolean existsByIdAndTechnicianProfile_User_Id(Long id, Long userId);
+
+    boolean existsByBooking_Customer_IdAndTechnicianProfile_User_Id(Long customerId, Long userId);
+
     boolean existsByBooking_IdAndTechnicianProfile_Id(Long bookingId, Long technicianProfileId);
 
     Optional<List<BookingAssignment>> findByTechnicianProfile_Id(Long id);

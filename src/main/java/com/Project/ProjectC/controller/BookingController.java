@@ -1,5 +1,6 @@
 package com.Project.ProjectC.controller;
 
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.service.BookingService;
 import com.Project.ProjectC.service.BookingProgressService;
@@ -12,6 +13,7 @@ import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,6 +40,12 @@ public class BookingController {
     public ResponseEntity<List<BookingResponseDTO>> createBooking(
             @Valid @RequestBody BookingRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails principal) {
+        AccessRules.requireOwnCustomerId(request.getCustomerId());
+        if (!isManager(principal)) {
+            // Customers can only ask for a booking. Staff set these.
+            request.setStatus("requested");
+            request.setManagerNotes(null);
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(service.createBookings(request, !isManager(principal)));
     }
@@ -94,6 +102,8 @@ public class BookingController {
     public BookingResponseDTO updateBooking(
             @PathVariable @Positive Long id, @Valid @RequestBody BookingRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails principal) {
+        AccessRules.requireOwnCustomerId(request.getCustomerId());
+        if (!isManager(principal)) restrictToCustomerChanges(id, request);
         return service.updateBooking(id, request, !isManager(principal));
     }
 
@@ -102,6 +112,23 @@ public class BookingController {
             @PathVariable @Positive Long id,
             @Valid @RequestBody TechnicianBookingStatusUpdate req,
             @AuthenticationPrincipal CustomUserDetails principal) {
+        if (AccessRules.callerIsCustomer() && !"cancelled".equals(req.status())) {
+            throw new AccessDeniedException("Customers can only cancel a booking.");
+        }
         return service.updateStatus(id, req.status(), req.reason(), principal);
+    }
+
+    /** Customers can edit their request, but not its price, staff notes or progress. */
+    private void restrictToCustomerChanges(Long id, BookingRequestDTO request) {
+        BookingResponseDTO current = service.getBooking(id);
+        boolean statusChanged = request.getStatus() != null
+                && !request.getStatus().equals(current.getStatus());
+        boolean addsServices = request.getItems() != null && !request.getItems().isEmpty();
+        if (addsServices || statusChanged) {
+            throw new AccessDeniedException("Only staff can make this change.");
+        }
+        request.setBookingPrice(null);
+        request.setCurrency(null);
+        request.setManagerNotes(current.getManagerNotes());
     }
 }

@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.Project.ProjectC.repository.BookingAssignmentRepository;
+import com.Project.ProjectC.repository.BookingRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.config.SecurityConfig;
 import com.Project.ProjectC.entity.Role;
 import com.Project.ProjectC.entity.User;
@@ -33,9 +37,12 @@ import java.util.Optional;
 @WebMvcTest(
         controllers = AuthController.class,
         properties = "jwt.secret=test-only-secret-for-projectcar-0123456789")
-@Import({SecurityConfig.class, JwtUtil.class, CustomUserDetailsService.class})
+@Import({SecurityConfig.class, AccessRules.class, JwtUtil.class, CustomUserDetailsService.class})
 class AuthControllerTest {
     @Autowired MockMvc mvc;
+    @MockitoBean VehicleRepository vehicleRecords;
+    @MockitoBean BookingRepository bookingRecords;
+    @MockitoBean BookingAssignmentRepository assignmentRecords;
     @MockitoBean AuthService service;
     @MockitoBean PasswordService passwordService;
     @MockitoBean UserRepository users;

@@ -1,5 +1,6 @@
 package com.Project.ProjectC.controller;
 
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.model.VehicleRequestDTO;
 import com.Project.ProjectC.model.VehicleResponseDTO;
 import com.Project.ProjectC.model.VehicleReportRequestDTO;
@@ -24,6 +25,7 @@ public class VehicleController {
     @PostMapping
     public ResponseEntity<VehicleResponseDTO> createVehicle(
             @Valid @RequestBody VehicleRequestDTO request) {
+        AccessRules.requireOwnCustomerId(request.getCustomerId());
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createVehicle(request));
     }
 
@@ -51,6 +53,7 @@ public class VehicleController {
     @PutMapping("/{id}")
     public VehicleResponseDTO updateVehicle(
             @PathVariable @Positive Long id, @Valid @RequestBody VehicleRequestDTO request) {
+        AccessRules.requireOwnCustomerId(request.getCustomerId());
         return service.updateVehicle(id, request);
     }
 }
