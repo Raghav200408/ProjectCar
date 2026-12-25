@@ -1,4 +1,5 @@
 # ProjectCar
+See [Contributing](CONTRIBUTING.md) for Java standards, tests and coverage reports.
 
 
 
