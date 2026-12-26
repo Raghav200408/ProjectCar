@@ -6,12 +6,15 @@ import com.Project.ProjectC.model.BookingAssignmentResponseDTO;
 import com.Project.ProjectC.model.BookingAssignmentsResponse;
 import com.Project.ProjectC.model.BookingAssignmentsResponseWithServiceDTO;
 import com.Project.ProjectC.model.BookingAssignmentsWithCatalogueResponseDTO;
-import com.Project.ProjectC.model.ServiceLocationDTO;
 import com.Project.ProjectC.model.JobHistoryResponseDTO;
+import com.Project.ProjectC.model.ServiceLocationDTO;
 import com.Project.ProjectC.repository.*;
-
+import jakarta.persistence.criteria.Predicate;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -19,20 +22,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.List;
-import java.util.ArrayList;
-import jakarta.persistence.criteria.Predicate;
-
 @Service
 @RequiredArgsConstructor
 public class BookingAssignmentService {
     // Assignments where a technician still holds the job.
     private static final List<String> ACTIVE_STATUSES =
             List.of("assigned", "accepted", "in_progress", "paused");
-    private static final List<String> ENDED_STATUSES = List.of("cancelled", "rejected", "completed");
+    private static final List<String> ENDED_STATUSES =
+            List.of("cancelled", "rejected", "completed");
 
     private final BookingAssignmentRepository assignments;
     private final BookingRepository bookings;
@@ -41,7 +38,8 @@ public class BookingAssignmentService {
     private final NotificationService notifications;
 
     @Transactional
-    public BookingAssignmentResponseDTO createAssignment(BookingAssignmentRequestDTO request, Long actorUserId, String actorName) {
+    public BookingAssignmentResponseDTO createAssignment(
+            BookingAssignmentRequestDTO request, Long actorUserId, String actorName) {
         Booking booking =
                 bookings.findForUpdate(request.getBookingId())
                         .orElseThrow(() -> notFound("Booking not found."));
@@ -50,43 +48,59 @@ public class BookingAssignmentService {
         }
         ManagerProfile manager = manager(request.getAssignedByManagerId());
         if (!manager.getUser().getId().equals(actorUserId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only assign bookings as your manager account.");
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "You can only assign bookings as your manager account.");
         }
         TechnicianProfile technician;
         if (Boolean.TRUE.equals(request.getAssignToSelf())) {
-            technician = technicians.findByUser_Id(actorUserId).orElseGet(() -> {
-                TechnicianProfile profile = new TechnicianProfile();
-                profile.setUser(manager.getUser());
-                profile.setEmployeeCode("MGR-" + actorUserId);
-                profile.setSpecialization("Manager");
-                profile.setAvailabilityStatus("available");
-                return technicians.saveAndFlush(profile);
-            });
+            technician =
+                    technicians
+                            .findByUser_Id(actorUserId)
+                            .orElseGet(
+                                    () -> {
+                                        TechnicianProfile profile = new TechnicianProfile();
+                                        profile.setUser(manager.getUser());
+                                        profile.setEmployeeCode("MGR-" + actorUserId);
+                                        profile.setSpecialization("Manager");
+                                        profile.setAvailabilityStatus("available");
+                                        return technicians.saveAndFlush(profile);
+                                    });
         } else {
             technician = technician(request.getTechnicianProfileId());
         }
         List<BookingAssignment> existing = assignments.findAllForUpdateByBookingId(booking.getId());
-        // One row per booking and technician (unique key): reuse it if that technician was removed before.
-        BookingAssignment previous = existing.stream()
-                .filter(item -> item.getTechnicianProfile().getId().equals(technician.getId()))
-                .findFirst()
-                .orElse(null);
+        // One row per booking and technician (unique key): reuse it if that technician was removed
+        // before.
+        BookingAssignment previous =
+                existing.stream()
+                        .filter(
+                                item ->
+                                        item.getTechnicianProfile()
+                                                .getId()
+                                                .equals(technician.getId()))
+                        .findFirst()
+                        .orElse(null);
         if (previous != null && !ENDED_STATUSES.contains(previous.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Technician is already assigned to this booking.");
         }
 
         if (Boolean.TRUE.equals(request.getReplaceExisting())) {
-            List<BookingAssignment> current = existing.stream()
-                    .filter(item -> item != previous && ACTIVE_STATUSES.contains(item.getStatus()))
-                    .toList();
+            List<BookingAssignment> current =
+                    existing.stream()
+                            .filter(
+                                    item ->
+                                            item != previous
+                                                    && ACTIVE_STATUSES.contains(item.getStatus()))
+                            .toList();
             if (current.isEmpty()) {
                 throw badRequest("This booking has no current technician to replace.");
             }
-            current.forEach(item -> {
-                item.setStatus("cancelled");
-                item.setCompletedAt(null);
-            });
+            current.forEach(
+                    item -> {
+                        item.setStatus("cancelled");
+                        item.setCompletedAt(null);
+                    });
             assignments.saveAll(current);
             // Work stops until the new technician starts the job.
             if ("in_progress".equals(booking.getStatus()) || "paused".equals(booking.getStatus())) {
@@ -108,8 +122,14 @@ public class BookingAssignmentService {
         assignment.setAssignedByManager(manager);
         applyUpdates(assignment, request);
         syncBookingStatus(booking, assignment);
-        BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
-        notifications.notifyUser(technician.getUser(), booking, "job_assigned", "Job assigned", "Booking " + booking.getBookingReference() + " has been assigned to you.");
+        BookingAssignmentResponseDTO response =
+                new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        notifications.notifyUser(
+                technician.getUser(),
+                booking,
+                "job_assigned",
+                "Job assigned",
+                "Booking " + booking.getBookingReference() + " has been assigned to you.");
         return response;
     }
 
@@ -123,61 +143,63 @@ public class BookingAssignmentService {
             int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
         return assignments
-                .search(
-                        bookingId,
-                        technicianProfileId,
-                        managerProfileId,
-                        status,
-                        pageable)
+                .search(bookingId, technicianProfileId, managerProfileId, status, pageable)
                 .map(BookingAssignmentResponseDTO::new);
     }
 
     @Transactional(readOnly = true)
     public Page<JobHistoryResponseDTO> getJobHistory(
-            Long technicianProfileId, LocalDate fromDate, LocalDate toDate,
-            String status, int page, int size) {
+            Long technicianProfileId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String status,
+            int page,
+            int size) {
         if (technicianProfileId == null) {
             throw badRequest("Technician profile ID is required.");
         }
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw badRequest("fromDate must be on or before toDate.");
         }
-        String normalizedStatus = status == null
-                ? null
-                : status.trim().toLowerCase().replace(' ', '_');
+        String normalizedStatus =
+                status == null ? null : status.trim().toLowerCase().replace(' ', '_');
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
-        Specification<BookingAssignment> filters = (root, query, criteria) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(criteria.equal(
-                    root.get("technicianProfile").get("id"), technicianProfileId));
-            var assignedAt = root.<OffsetDateTime>get("assignedAt");
-            var assignedDate = criteria.function("date", LocalDate.class, assignedAt);
-            if (fromDate != null) {
-                predicates.add(criteria.greaterThanOrEqualTo(assignedDate, fromDate));
-            }
-            if (toDate != null) {
-                predicates.add(criteria.lessThanOrEqualTo(assignedDate, toDate));
-            }
-            if (normalizedStatus != null) {
-                predicates.add(criteria.equal(root.get("status"), normalizedStatus));
-            }
-            return criteria.and(predicates.toArray(Predicate[]::new));
-        };
-        return assignments.findAll(filters, pageable)
-                .map(JobHistoryResponseDTO::new);
+        Specification<BookingAssignment> filters =
+                (root, query, criteria) -> {
+                    List<Predicate> predicates = new ArrayList<>();
+                    predicates.add(
+                            criteria.equal(
+                                    root.get("technicianProfile").get("id"), technicianProfileId));
+                    var assignedAt = root.<OffsetDateTime>get("assignedAt");
+                    var assignedDate = criteria.function("date", LocalDate.class, assignedAt);
+                    if (fromDate != null) {
+                        predicates.add(criteria.greaterThanOrEqualTo(assignedDate, fromDate));
+                    }
+                    if (toDate != null) {
+                        predicates.add(criteria.lessThanOrEqualTo(assignedDate, toDate));
+                    }
+                    if (normalizedStatus != null) {
+                        predicates.add(criteria.equal(root.get("status"), normalizedStatus));
+                    }
+                    return criteria.and(predicates.toArray(Predicate[]::new));
+                };
+        return assignments.findAll(filters, pageable).map(JobHistoryResponseDTO::new);
     }
 
     @Transactional(readOnly = true)
     public BookingAssignmentResponseDTO getAssignment(Long id) {
         return new BookingAssignmentResponseDTO(
-                assignments.findDetailedById(id)
+                assignments
+                        .findDetailedById(id)
                         .orElseThrow(() -> notFound("Booking assignment not found.")));
     }
 
     @Transactional(readOnly = true)
     public List<BookingAssignmentsResponse> getAssignments(Long id, boolean includeAllDates) {
-        List<BookingAssignment> ids = assignments.findByTechnicianProfile_Id(id)
-                .orElseThrow(() -> notFound("Booking assignments not found."));
+        List<BookingAssignment> ids =
+                assignments
+                        .findByTechnicianProfile_Id(id)
+                        .orElseThrow(() -> notFound("Booking assignments not found."));
         LocalDate today = LocalDate.now();
         List<BookingAssignmentsResponse> res = new ArrayList<>();
         for (BookingAssignment assignment : ids) {
@@ -195,45 +217,47 @@ public class BookingAssignmentService {
             String time = booking.getPreferredTime();
             String registrationNumber = booking.getVehicle().getRegistrationNumber();
             if (booking.getServiceItem() != null) {
-                res.add(new BookingAssignmentsResponseWithServiceDTO(
-                        assignment.getId(),
-                        booking.getId(),
-                        booking.getBookingReference(),
-                        assignment.getTechnicianProfile().getId(),
-                        assignment.getAssignedByManager().getId(),
-                        vehicle,
-                        booking.getPreferredDate(),
-                        time,
-                        registrationNumber,
-                        booking.getServiceItem().getName(),
-                        String.valueOf(booking.getServiceItem().getId()),
-                        assignment.getStatus(),
-                        booking.getStatus(),
-                        assignment.getNotes(),
-                        booking.getCustomerNotes(),
-                        booking.getManagerNotes(),
-                        null,
-                        ServiceLocationDTO.of(booking)));
+                res.add(
+                        new BookingAssignmentsResponseWithServiceDTO(
+                                assignment.getId(),
+                                booking.getId(),
+                                booking.getBookingReference(),
+                                assignment.getTechnicianProfile().getId(),
+                                assignment.getAssignedByManager().getId(),
+                                vehicle,
+                                booking.getPreferredDate(),
+                                time,
+                                registrationNumber,
+                                booking.getServiceItem().getName(),
+                                String.valueOf(booking.getServiceItem().getId()),
+                                assignment.getStatus(),
+                                booking.getStatus(),
+                                assignment.getNotes(),
+                                booking.getCustomerNotes(),
+                                booking.getManagerNotes(),
+                                null,
+                                ServiceLocationDTO.of(booking)));
             } else if (booking.getServiceCatalog() != null) {
-                res.add(new BookingAssignmentsWithCatalogueResponseDTO(
-                        assignment.getId(),
-                        booking.getId(),
-                        booking.getBookingReference(),
-                        assignment.getTechnicianProfile().getId(),
-                        assignment.getAssignedByManager().getId(),
-                        vehicle,
-                        booking.getPreferredDate(),
-                        time,
-                        registrationNumber,
-                        booking.getServiceCatalog().getName(),
-                        String.valueOf(booking.getServiceCatalog().getId()),
-                        assignment.getStatus(),
-                        booking.getStatus(),
-                        assignment.getNotes(),
-                        booking.getCustomerNotes(),
-                        booking.getManagerNotes(),
-                        null,
-                        ServiceLocationDTO.of(booking)));
+                res.add(
+                        new BookingAssignmentsWithCatalogueResponseDTO(
+                                assignment.getId(),
+                                booking.getId(),
+                                booking.getBookingReference(),
+                                assignment.getTechnicianProfile().getId(),
+                                assignment.getAssignedByManager().getId(),
+                                vehicle,
+                                booking.getPreferredDate(),
+                                time,
+                                registrationNumber,
+                                booking.getServiceCatalog().getName(),
+                                String.valueOf(booking.getServiceCatalog().getId()),
+                                assignment.getStatus(),
+                                booking.getStatus(),
+                                assignment.getNotes(),
+                                booking.getCustomerNotes(),
+                                booking.getManagerNotes(),
+                                null,
+                                ServiceLocationDTO.of(booking)));
             }
         }
         return res;
@@ -243,12 +267,18 @@ public class BookingAssignmentService {
     public BookingAssignmentResponseDTO updateAssignment(
             Long id, BookingAssignmentRequestDTO request) {
         BookingAssignment assignment =
-                assignments.findForUpdate(id)
+                assignments
+                        .findForUpdate(id)
                         .orElseThrow(() -> notFound("Booking assignment not found."));
         if ("in_progress".equals(request.getStatus())
-                && assignments.findByTechnicianProfile_Id(assignment.getTechnicianProfile().getId())
-                        .orElse(List.of()).stream()
-                        .anyMatch(other -> !other.getId().equals(id) && "in_progress".equals(other.getStatus()))) {
+                && assignments
+                        .findByTechnicianProfile_Id(assignment.getTechnicianProfile().getId())
+                        .orElse(List.of())
+                        .stream()
+                        .anyMatch(
+                                other ->
+                                        !other.getId().equals(id)
+                                                && "in_progress".equals(other.getStatus()))) {
             throw badRequest("Pause or complete your current job before starting another.");
         }
         validateImmutableFields(assignment, request);
@@ -264,14 +294,31 @@ public class BookingAssignmentService {
         applyUpdates(assignment, request);
         syncBookingStatus(assignment.getBooking(), assignment);
         recordWorkTimes(assignment.getBooking(), previousStatus, assignment.getStatus());
-        BookingAssignmentResponseDTO response = new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
+        BookingAssignmentResponseDTO response =
+                new BookingAssignmentResponseDTO(assignments.saveAndFlush(assignment));
         if (!assignment.getStatus().equals(previousStatus)) {
             Booking booking = assignment.getBooking();
             if ("paused".equals(assignment.getStatus()))
-                notifications.notifyManagers(booking, "job_paused", "Job paused", "Booking " + booking.getBookingReference() + " paused: " + booking.getPauseReason());
+                notifications.notifyManagers(
+                        booking,
+                        "job_paused",
+                        "Job paused",
+                        "Booking "
+                                + booking.getBookingReference()
+                                + " paused: "
+                                + booking.getPauseReason());
             else if ("completed".equals(assignment.getStatus())) {
-                notifications.notifyManagers(booking, "job_completed", "Job completed", "Booking " + booking.getBookingReference() + " was completed.");
-                notifications.notifyUser(booking.getCustomer(), booking, "job_completed", "Service completed", "Work on booking " + booking.getBookingReference() + " is complete.");
+                notifications.notifyManagers(
+                        booking,
+                        "job_completed",
+                        "Job completed",
+                        "Booking " + booking.getBookingReference() + " was completed.");
+                notifications.notifyUser(
+                        booking.getCustomer(),
+                        booking,
+                        "job_completed",
+                        "Service completed",
+                        "Work on booking " + booking.getBookingReference() + " is complete.");
             }
         }
         return response;
@@ -290,8 +337,7 @@ public class BookingAssignmentService {
         }
     }
 
-    private void applyUpdates(
-            BookingAssignment assignment, BookingAssignmentRequestDTO request) {
+    private void applyUpdates(BookingAssignment assignment, BookingAssignmentRequestDTO request) {
         String status = request.getStatus() == null ? assignment.getStatus() : request.getStatus();
         assignment.setStatus(status);
         assignment.setNotes(clean(request.getNotes()));
@@ -300,13 +346,15 @@ public class BookingAssignmentService {
             if (request.getStartedAt() != null) assignment.setStartedAt(request.getStartedAt());
             if (assignment.getStartedAt() == null) assignment.setStartedAt(OffsetDateTime.now());
         } else if (request.getStartedAt() != null) {
-            throw badRequest("Started time is valid only for in-progress or completed assignments.");
+            throw badRequest(
+                    "Started time is valid only for in-progress or completed assignments.");
         }
 
         if ("completed".equals(status)) {
             if (request.getCompletedAt() != null)
                 assignment.setCompletedAt(request.getCompletedAt());
-            if (assignment.getCompletedAt() == null) assignment.setCompletedAt(OffsetDateTime.now());
+            if (assignment.getCompletedAt() == null)
+                assignment.setCompletedAt(OffsetDateTime.now());
         } else if (request.getCompletedAt() != null) {
             throw badRequest("Completed time is valid only for completed assignments.");
         } else {
@@ -346,9 +394,12 @@ public class BookingAssignmentService {
     private void syncBookingStatus(Booking booking, BookingAssignment assignment) {
         String assignmentStatus = assignment.getStatus();
         if ("completed".equals(assignmentStatus)) {
-            boolean othersActive = assignments.findAllForUpdateByBookingId(booking.getId()).stream()
-                    .anyMatch(item -> !item.getId().equals(assignment.getId())
-                            && ACTIVE_STATUSES.contains(item.getStatus()));
+            boolean othersActive =
+                    assignments.findAllForUpdateByBookingId(booking.getId()).stream()
+                            .anyMatch(
+                                    item ->
+                                            !item.getId().equals(assignment.getId())
+                                                    && ACTIVE_STATUSES.contains(item.getStatus()));
             if (!othersActive) {
                 booking.setStatus("completed");
                 if (booking.getCompletedAt() == null) booking.setCompletedAt(OffsetDateTime.now());
