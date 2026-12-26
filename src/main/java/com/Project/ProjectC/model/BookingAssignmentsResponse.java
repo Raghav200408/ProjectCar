@@ -6,6 +6,7 @@ import java.time.LocalDate;
 public interface BookingAssignmentsResponse {
     Long assignmentId();
     Long bookingId();
+    String bookingReference();
     Long technicianProfileId();
     Long assignedByManagerId();
     String vehicle();
