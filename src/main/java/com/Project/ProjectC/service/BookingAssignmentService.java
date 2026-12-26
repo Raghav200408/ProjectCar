@@ -198,6 +198,7 @@ public class BookingAssignmentService {
                 res.add(new BookingAssignmentsResponseWithServiceDTO(
                         assignment.getId(),
                         booking.getId(),
+                        booking.getBookingReference(),
                         assignment.getTechnicianProfile().getId(),
                         assignment.getAssignedByManager().getId(),
                         vehicle,
@@ -217,6 +218,7 @@ public class BookingAssignmentService {
                 res.add(new BookingAssignmentsWithCatalogueResponseDTO(
                         assignment.getId(),
                         booking.getId(),
+                        booking.getBookingReference(),
                         assignment.getTechnicianProfile().getId(),
                         assignment.getAssignedByManager().getId(),
                         vehicle,
