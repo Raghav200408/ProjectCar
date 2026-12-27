@@ -38,7 +38,9 @@ public class SecurityConfig {
                                 // /error without authentication and is hidden as a 401.
                                 auth.dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
-                                        .requestMatchers(HttpMethod.POST, "/api/users/register/customer", "/api/auth/login", "/api/auth/google", "/api/auth/forgot-password", "/api/auth/reset-password")
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/email-change/start", "/api/auth/email-change/verify")
+                                        .hasRole("CUSTOMER")
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/register/start", "/api/auth/register/verify", "/api/auth/login", "/api/auth/google", "/api/auth/forgot-password", "/api/auth/reset-password")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.POST, "/api/auth/change-password")
                                         .authenticated()
@@ -47,7 +49,7 @@ public class SecurityConfig {
                                         .requestMatchers("/api/notifications", "/api/notifications/**")
                                         .authenticated()
                                         // Staff accounts are created by a manager, never by self-registration.
-                                        .requestMatchers(HttpMethod.POST, "/api/users/register/manager", "/api/users/register/technician")
+                                        .requestMatchers(HttpMethod.POST, "/api/users/register/customer", "/api/users/register/manager", "/api/users/register/technician")
                                         .hasRole("MANAGER")
                                         .requestMatchers(HttpMethod.GET, "/api/users")
                                         .hasRole("MANAGER")

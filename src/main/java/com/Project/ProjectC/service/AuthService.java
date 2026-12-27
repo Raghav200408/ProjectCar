@@ -58,8 +58,13 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google account has no verified email.");
         User user = users.findByGoogleSubjectAndDeletedAtIsNull(subject).orElse(null);
         if (user == null) {
-            if (users.existsByEmailIgnoreCaseAndDeletedAtIsNull(email))
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "This email already has an account. Sign in with your password instead.");
+            User existing = users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElse(null);
+            if (existing != null) {
+                if (!"customer".equals(existing.getRole().getName()) || !"active".equals(existing.getStatus()))
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "This email belongs to another account.");
+                existing.setGoogleSubject(subject);
+                user = users.saveAndFlush(existing);
+            } else {
             user = new User();
             user.setRole(roles.findByName("customer").orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Customer role is unavailable.")));
             user.setGoogleSubject(subject);
@@ -69,6 +74,7 @@ public class AuthService {
             user.setLastName(token.getClaimAsString("family_name"));
             user.setPassword(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
             user = users.saveAndFlush(user);
+            }
         }
         if (!"customer".equals(user.getRole().getName()) || !"active".equals(user.getStatus()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Customer account is unavailable.");
@@ -111,3 +117,4 @@ public class AuthService {
         return new UserResponseDTO(user);
     }
 }
+

@@ -124,6 +124,8 @@ public class UserService {
     @Transactional
     public UserResponseDTO updateUser(Long userId, RegisterRequestDTO request) {
         User user = lockUser(userId);
+        if ("customer".equals(user.getRole().getName()) && !user.getEmail().equalsIgnoreCase(request.getEmail().trim()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
         applyUserUpdates(user, request);
         return new UserResponseDTO(users.saveAndFlush(user));
     }
@@ -132,7 +134,22 @@ public class UserService {
     public UserResponseDTO updateCustomer(Long userId, CustomerRegisterRequestDTO request) {
         User user = lockUser(userId);
         requireRole(user, "customer");
+        if (!user.getEmail().equalsIgnoreCase(request.getEmail().trim()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
         applyUserUpdates(user, request);
+        return new UserResponseDTO(users.saveAndFlush(user));
+    }
+
+    @Transactional
+    public UserResponseDTO changeVerifiedEmail(Long userId, String email) {
+        User user = lockUser(userId);
+        requireRole(user, "customer");
+        if (!"active".equals(user.getStatus()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable.");
+        if (users.existsByEmailIgnoreCaseAndDeletedAtIsNullAndIdNot(email, userId))
+            throw conflict("Email already registered.");
+        user.setGoogleSubject(null);
+        user.setEmail(email);
         return new UserResponseDTO(users.saveAndFlush(user));
     }
 
@@ -239,3 +256,4 @@ public class UserService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
     }
 }
+
