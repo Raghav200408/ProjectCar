@@ -6,21 +6,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.Project.ProjectC.repository.BookingAssignmentRepository;
-import com.Project.ProjectC.repository.BookingRepository;
-import com.Project.ProjectC.repository.VehicleRepository;
-import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.config.SecurityConfig;
 import com.Project.ProjectC.entity.Role;
 import com.Project.ProjectC.entity.User;
 import com.Project.ProjectC.model.LoginResponseDTO;
 import com.Project.ProjectC.model.UserResponseDTO;
+import com.Project.ProjectC.repository.BookingAssignmentRepository;
+import com.Project.ProjectC.repository.BookingRepository;
 import com.Project.ProjectC.repository.UserRepository;
+import com.Project.ProjectC.repository.VehicleRepository;
+import com.Project.ProjectC.security.AccessRules;
 import com.Project.ProjectC.security.jwt.JwtUtil;
 import com.Project.ProjectC.security.service.CustomUserDetailsService;
 import com.Project.ProjectC.service.AuthService;
 import com.Project.ProjectC.service.PasswordService;
-
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,8 +32,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Optional;
-
 @WebMvcTest(
         controllers = AuthController.class,
         properties = "jwt.secret=test-only-secret-for-projectcar-0123456789")
@@ -44,6 +42,21 @@ class AuthControllerTest {
     @MockitoBean BookingRepository bookingRecords;
     @MockitoBean BookingAssignmentRepository assignmentRecords;
     @MockitoBean AuthService service;
+    @MockitoBean com.Project.ProjectC.service.RegistrationVerificationService registration;
+
+    @Test
+    void customersCanStartRegistrationWithoutLogin() throws Exception {
+        mvc.perform(
+                        post("/api/auth/register/start")
+                                .contentType("application/json")
+                                .content(
+                                        """
+            {"firstName":"Arun","email":"a@example.com","password":"Password@123","phone":"9876543210"}
+            """))
+                .andExpect(status().isAccepted());
+        verify(registration).send(any());
+    }
+
     @MockitoBean PasswordService passwordService;
     @MockitoBean UserRepository users;
     @Autowired JwtUtil jwtUtil;

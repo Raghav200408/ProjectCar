@@ -3,9 +3,8 @@ package com.Project.ProjectC.service;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.repository.*;
-
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -14,8 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -124,8 +121,10 @@ public class UserService {
     @Transactional
     public UserResponseDTO updateUser(Long userId, RegisterRequestDTO request) {
         User user = lockUser(userId);
-        if ("customer".equals(user.getRole().getName()) && !user.getEmail().equalsIgnoreCase(request.getEmail().trim()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
+        if ("customer".equals(user.getRole().getName())
+                && !user.getEmail().equalsIgnoreCase(request.getEmail().trim()))
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
         applyUserUpdates(user, request);
         return new UserResponseDTO(users.saveAndFlush(user));
     }
@@ -135,7 +134,8 @@ public class UserService {
         User user = lockUser(userId);
         requireRole(user, "customer");
         if (!user.getEmail().equalsIgnoreCase(request.getEmail().trim()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Verify your new email before changing it.");
         applyUserUpdates(user, request);
         return new UserResponseDTO(users.saveAndFlush(user));
     }
@@ -183,7 +183,8 @@ public class UserService {
         String role = user.getRole().getName();
         if (!"technician".equals(role) && !"manager".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.FORBIDDEN, "A technician profile is required.");
+                    org.springframework.http.HttpStatus.FORBIDDEN,
+                    "A technician profile is required.");
         }
         TechnicianProfile profile = technicianProfile(userId);
         return new UserResponseDTO(profile.getUser(), profile);
@@ -256,4 +257,3 @@ public class UserService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
     }
 }
-
