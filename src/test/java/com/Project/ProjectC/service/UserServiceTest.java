@@ -7,7 +7,8 @@ import static org.mockito.Mockito.*;
 import com.Project.ProjectC.entity.*;
 import com.Project.ProjectC.model.*;
 import com.Project.ProjectC.repository.*;
-
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -17,9 +18,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -45,7 +43,7 @@ class UserServiceTest {
     private CustomerRegisterRequestDTO updateRequest() {
         CustomerRegisterRequestDTO request = new CustomerRegisterRequestDTO();
         request.setFirstName(" Arun ");
-        request.setEmail("ARUN@Example.com");
+        request.setEmail("OWNER@Example.com");
         request.setPhone("9876543210");
         return request;
     }
@@ -122,12 +120,24 @@ class UserServiceTest {
         when(users.saveAndFlush(user)).thenReturn(user);
         var result = service.updateUser(42L, updateRequest());
         assertEquals("Arun", result.getFirstName());
-        assertEquals("arun@example.com", result.getEmail());
+        assertEquals("owner@example.com", result.getEmail());
         assertEquals("customer", result.getRole());
         assertEquals("active", result.getStatus());
         assertEquals("existing-hash", user.getPassword());
         assertNull(result.getLastName());
-        verify(users).existsByEmailIgnoreCaseAndDeletedAtIsNullAndIdNot("arun@example.com", 42L);
+        verify(users).existsByEmailIgnoreCaseAndDeletedAtIsNullAndIdNot("owner@example.com", 42L);
+    }
+
+    @Test
+    void customerCannotChangeEmailWithoutVerification() {
+        User user = existingUser("customer");
+        when(users.findForUpdate(42L)).thenReturn(Optional.of(user));
+        var request = updateRequest();
+        request.setEmail("arun@example.com");
+        var error =
+                assertThrows(ResponseStatusException.class, () -> service.updateUser(42L, request));
+        assertEquals(400, error.getStatusCode().value());
+        assertEquals("owner@example.com", user.getEmail());
     }
 
     @Test
@@ -139,7 +149,7 @@ class UserServiceTest {
         var error =
                 assertThrows(
                         ResponseStatusException.class,
-                        () -> service.updateUser(42L, updateRequest()));
+                        () -> service.changeVerifiedEmail(42L, "arun@example.com"));
         assertEquals(409, error.getStatusCode().value());
         assertEquals("owner@example.com", user.getEmail());
         verify(users, never()).saveAndFlush(any());
