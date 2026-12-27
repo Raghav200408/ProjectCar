@@ -1,11 +1,9 @@
 package com.Project.ProjectC.model;
 
 import com.Project.ProjectC.entity.Vehicle;
-
-import lombok.Getter;
-
-import java.time.OffsetDateTime;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import lombok.Getter;
 
 @Getter
 public class VehicleResponseDTO {
@@ -47,6 +45,10 @@ public class VehicleResponseDTO {
     private final OffsetDateTime updatedAt;
 
     public VehicleResponseDTO(Vehicle vehicle) {
+        this(vehicle, true);
+    }
+
+    public VehicleResponseDTO(Vehicle vehicle, boolean includeImage) {
         id = vehicle.getId();
         customerId = vehicle.getCustomer().getId();
         registrationNumber = vehicle.getRegistrationNumber();
@@ -57,7 +59,7 @@ public class VehicleResponseDTO {
         series = vehicle.getSeries();
         variant = vehicle.getVariant();
         colour = vehicle.getColour();
-        imageBase64 = vehicle.getImageBase64();
+        imageBase64 = includeImage ? vehicle.getImageBase64() : null;
         vin = vehicle.getVin();
         buildDate = vehicle.getBuildDate();
         engine = vehicle.getEngine();

@@ -1,7 +1,7 @@
 package com.Project.ProjectC.model;
 
-import java.time.OffsetDateTime;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
 public record BookingAssignmentsResponseWithServiceDTO(
         Long assignmentId,
@@ -21,5 +21,5 @@ public record BookingAssignmentsResponseWithServiceDTO(
         String customerNotes,
         String managerNotes,
         OffsetDateTime scheduledAt,
-        ServiceLocationDTO location
-) implements BookingAssignmentsResponse {}
+        ServiceLocationDTO location)
+        implements BookingAssignmentsResponse {}

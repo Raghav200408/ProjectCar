@@ -1,35 +1,34 @@
 package com.Project.ProjectC.service;
 
 import com.Project.ProjectC.entity.*;
-import com.Project.ProjectC.model.BookingRequestDTO;
-import com.Project.ProjectC.model.BookingSelectionDTO;
 import com.Project.ProjectC.model.BookingDetailsResponseDTO;
+import com.Project.ProjectC.model.BookingListItemDTO;
+import com.Project.ProjectC.model.BookingRequestDTO;
 import com.Project.ProjectC.model.BookingResponseDTO;
+import com.Project.ProjectC.model.BookingSelectionDTO;
 import com.Project.ProjectC.model.RescheduleBookingRequestDTO;
 import com.Project.ProjectC.repository.*;
 import com.Project.ProjectC.security.service.CustomUserDetails;
-
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import javax.swing.text.html.Option;
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +49,11 @@ public class BookingService {
         applyLocation(booking, request);
         addSelection(booking, request.getServiceCatalogId(), request.getServiceId());
         booking = bookings.saveAndFlush(booking);
-        notifications.notifyManagers(booking, "booking_requested", "New booking", "Booking " + booking.getBookingReference() + " needs review.");
+        notifications.notifyManagers(
+                booking,
+                "booking_requested",
+                "New booking",
+                "Booking " + booking.getBookingReference() + " needs review.");
         return new BookingResponseDTO(booking);
     }
 
@@ -74,11 +77,12 @@ public class BookingService {
     }
 
     /**
-     * @param customerRules true for a customer (or a request without a signed-in manager):
-     *     the date must be within today .. today + 30 days. Sundays and holidays are refused for everyone.
+     * @param customerRules true for a customer (or a request without a signed-in manager): the date
+     *     must be within today .. today + 30 days. Sundays and holidays are refused for everyone.
      */
     @Transactional
-    public List<BookingResponseDTO> createBookings(BookingRequestDTO request, boolean customerRules) {
+    public List<BookingResponseDTO> createBookings(
+            BookingRequestDTO request, boolean customerRules) {
         checkDate(request.getPreferredDate(), customerRules);
         if (customerRules) requireLocation(request);
         List<BookingSelectionDTO> selections = request.getItems();
@@ -96,12 +100,20 @@ public class BookingService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (BookingSelectionDTO selection : selections) {
-            total = total.add(addSelection(
-                    booking, selection.getServiceCatalogId(), selection.getServiceId()));
+            total =
+                    total.add(
+                            addSelection(
+                                    booking,
+                                    selection.getServiceCatalogId(),
+                                    selection.getServiceId()));
         }
         booking.setBookingPrice(total);
         booking = bookings.saveAndFlush(booking);
-        notifications.notifyManagers(booking, "booking_requested", "New booking", "Booking " + booking.getBookingReference() + " needs review.");
+        notifications.notifyManagers(
+                booking,
+                "booking_requested",
+                "New booking",
+                "Booking " + booking.getBookingReference() + " needs review.");
         return List.of(new BookingResponseDTO(booking));
     }
 
@@ -130,8 +142,10 @@ public class BookingService {
                 throw badRequest("Service catalog must be active to create a booking.");
             }
             selection.setServiceCatalog(catalog);
-            selection.setPrice(catalog.getPackagePrice() == null
-                    ? BigDecimal.ZERO : catalog.getPackagePrice());
+            selection.setPrice(
+                    catalog.getPackagePrice() == null
+                            ? BigDecimal.ZERO
+                            : catalog.getPackagePrice());
         } else if (serviceId != null) {
             ServiceItem item = service(serviceId);
             if (!"active".equals(item.getStatus())
@@ -142,8 +156,10 @@ public class BookingService {
                 throw badRequest("Selected service is not individually bookable.");
             }
             selection.setServiceItem(item);
-            selection.setPrice(item.getIndividualPrice() == null
-                    ? BigDecimal.ZERO : item.getIndividualPrice());
+            selection.setPrice(
+                    item.getIndividualPrice() == null
+                            ? BigDecimal.ZERO
+                            : item.getIndividualPrice());
         } else {
             throw badRequest("Each booking item must select a service or service package.");
         }
@@ -152,50 +168,78 @@ public class BookingService {
     }
 
     private void validateUniqueSelections(List<BookingSelectionDTO> selections) {
-        long uniqueCount = selections.stream()
-                .map(item -> item.getServiceCatalogId() != null
-                        ? "catalog:" + item.getServiceCatalogId()
-                        : "service:" + item.getServiceId())
-                .distinct()
-                .count();
+        long uniqueCount =
+                selections.stream()
+                        .map(
+                                item ->
+                                        item.getServiceCatalogId() != null
+                                                ? "catalog:" + item.getServiceCatalogId()
+                                                : "service:" + item.getServiceId())
+                        .distinct()
+                        .count();
         if (uniqueCount != selections.size()) {
             throw badRequest("The same service cannot be added to a booking more than once.");
         }
     }
 
     @Transactional
-    public Page<BookingResponseDTO> listBookings(
+    public Page<BookingListItemDTO> listBookings(
             Long customerId,
             Long vehicleId,
             Long catalogId,
             Long serviceId,
             String status,
+            String query,
             int page,
             int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return bookings.search(customerId, vehicleId, catalogId, serviceId, status, pageable)
-                .map(booking -> {
+        String term = query == null || query.isBlank() ? null : query.trim();
+        Page<Booking> found =
+                bookings.search(
+                        customerId,
+                        vehicleId,
+                        catalogId,
+                        serviceId,
+                        status,
+                        term,
+                        PageRequest.of(page, size));
+        if (found.isEmpty())
+            return found.map(booking -> new BookingListItemDTO(booking, List.of()));
+
+        List<Long> ids = found.map(Booking::getId).getContent();
+        // Fills the bookings already in this transaction, so the mapping below runs no query per
+        // row.
+        bookings.findDetailedByIdIn(ids);
+        Map<Long, List<BookingAssignment>> assignmentsByBooking =
+                assignments
+                        .findByBooking_IdInAndStatusNotInOrderByIdAsc(
+                                ids, List.of("cancelled", "rejected"))
+                        .stream()
+                        .collect(Collectors.groupingBy(item -> item.getBooking().getId()));
+        return found.map(
+                booking -> {
                     bookingPartService.reconcileArrivalStatus(booking);
-                    return new BookingResponseDTO(booking);
+                    return new BookingListItemDTO(
+                            booking, assignmentsByBooking.getOrDefault(booking.getId(), List.of()));
                 });
     }
 
     @Transactional(readOnly = true)
     public BookingResponseDTO getBooking(Long id) {
         return new BookingResponseDTO(
-                bookings.findDetailedById(id)
-                        .orElseThrow(() -> notFound("Booking not found.")));
+                bookings.findDetailedById(id).orElseThrow(() -> notFound("Booking not found.")));
     }
 
     @Transactional(readOnly = true)
     public BookingDetailsResponseDTO getBookingDetails(Long id, Long assignmentId) {
-        Booking booking = bookings.findDetailedById(id)
-                .orElseThrow(() -> notFound("Booking not found."));
+        Booking booking =
+                bookings.findDetailedById(id).orElseThrow(() -> notFound("Booking not found."));
 
-        BookingAssignment assignment = assignmentId == null
-                ? assignments.findFirstByBooking_IdOrderByAssignedAtDesc(id).orElse(null)
-                : assignments.findDetailedById(assignmentId)
-                        .orElseThrow(() -> notFound("Booking assignment not found."));
+        BookingAssignment assignment =
+                assignmentId == null
+                        ? assignments.findFirstByBooking_IdOrderByAssignedAtDesc(id).orElse(null)
+                        : assignments
+                                .findDetailedById(assignmentId)
+                                .orElseThrow(() -> notFound("Booking assignment not found."));
         if (assignment != null && !booking.getId().equals(assignment.getBooking().getId())) {
             throw badRequest("Booking assignment does not belong to this booking.");
         }
@@ -205,21 +249,41 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponseDTO updateBooking(Long id, BookingRequestDTO request, boolean customerRules) {
+    public BookingResponseDTO updateBooking(
+            Long id, BookingRequestDTO request, boolean customerRules) {
         Booking booking =
                 bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
         validateImmutableFields(booking, request);
         if (request.getItems() != null && !request.getItems().isEmpty()) {
-            if (!"completed".equals(booking.getStatus()) || !"confirmed".equals(request.getStatus()))
+            if (!"completed".equals(booking.getStatus())
+                    || !"confirmed".equals(request.getStatus()))
                 throw badRequest("Services can only be added when reopening a completed booking.");
             boolean added = false;
             for (BookingSelectionDTO item : request.getItems()) {
-                boolean exists = booking.getServiceSelections().stream().anyMatch(existing ->
-                        Objects.equals(existing.getServiceCatalog() == null ? null : existing.getServiceCatalog().getId(), item.getServiceCatalogId())
-                        && Objects.equals(existing.getServiceItem() == null ? null : existing.getServiceItem().getId(), item.getServiceId()));
+                boolean exists =
+                        booking.getServiceSelections().stream()
+                                .anyMatch(
+                                        existing ->
+                                                Objects.equals(
+                                                                existing.getServiceCatalog() == null
+                                                                        ? null
+                                                                        : existing.getServiceCatalog()
+                                                                                .getId(),
+                                                                item.getServiceCatalogId())
+                                                        && Objects.equals(
+                                                                existing.getServiceItem() == null
+                                                                        ? null
+                                                                        : existing.getServiceItem()
+                                                                                .getId(),
+                                                                item.getServiceId()));
                 if (!exists) {
-                    BigDecimal price = addSelection(booking, item.getServiceCatalogId(), item.getServiceId());
-                    booking.setBookingPrice((booking.getBookingPrice() == null ? BigDecimal.ZERO : booking.getBookingPrice()).add(price));
+                    BigDecimal price =
+                            addSelection(booking, item.getServiceCatalogId(), item.getServiceId());
+                    booking.setBookingPrice(
+                            (booking.getBookingPrice() == null
+                                            ? BigDecimal.ZERO
+                                            : booking.getBookingPrice())
+                                    .add(price));
                     added = true;
                 }
             }
@@ -270,23 +334,34 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponseDTO rescheduleBooking(Long id, RescheduleBookingRequestDTO request,
-            CustomUserDetails principal) {
-        Booking booking = bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
-        boolean manager = principal != null && principal.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
-        if (!manager && (principal == null || booking.getCustomer() == null
-                || !booking.getCustomer().getId().equals(principal.getUserId()))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only reschedule your own bookings.");
+    public BookingResponseDTO rescheduleBooking(
+            Long id, RescheduleBookingRequestDTO request, CustomUserDetails principal) {
+        Booking booking =
+                bookings.findForUpdate(id).orElseThrow(() -> notFound("Booking not found."));
+        boolean manager =
+                principal != null
+                        && principal.getAuthorities().stream()
+                                .anyMatch(
+                                        authority ->
+                                                "ROLE_MANAGER".equals(authority.getAuthority()));
+        if (!manager
+                && (principal == null
+                        || booking.getCustomer() == null
+                        || !booking.getCustomer().getId().equals(principal.getUserId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "You can only reschedule your own bookings.");
         }
         if (!java.util.Set.of("requested", "confirmed", "assigned").contains(booking.getStatus())) {
             throw badRequest("Only pending, confirmed, or assigned bookings can be rescheduled.");
         }
-        if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(OffsetDateTime.now())) {
+        if (request.getScheduledAt() == null
+                || !request.getScheduledAt().isAfter(OffsetDateTime.now())) {
             throw badRequest("New appointment must be in the future.");
         }
-        // Workshop-local date: the client sends UTC, so a late-evening time can be on the next UTC day.
-        OffsetDateTime workshopTime = request.getScheduledAt().atZoneSameInstant(dateRules.zone()).toOffsetDateTime();
+        // Workshop-local date: the client sends UTC, so a late-evening time can be on the next UTC
+        // day.
+        OffsetDateTime workshopTime =
+                request.getScheduledAt().atZoneSameInstant(dateRules.zone()).toOffsetDateTime();
         dateRules.checkOpen(workshopTime.toLocalDate());
         if (!manager) dateRules.checkCustomerWindow(workshopTime.toLocalDate());
         if (booking.getPreferredDate().equals(workshopTime.toLocalDate())
@@ -357,40 +432,63 @@ public class BookingService {
     }
 
     @Transactional
-    public ResponseEntity<String> updateStatus(Long id, String status, CustomUserDetails principal) {
+    public ResponseEntity<String> updateStatus(
+            Long id, String status, CustomUserDetails principal) {
         return updateStatus(id, status, null, principal);
     }
 
     @Transactional
-    public ResponseEntity<String> updateStatus(Long id, String status, String reason, CustomUserDetails principal)
-    {
+    public ResponseEntity<String> updateStatus(
+            Long id, String status, String reason, CustomUserDetails principal) {
         Optional<Booking> optionalBooking = bookings.findForUpdate(id);
-        if(optionalBooking.isEmpty())
-        {
+        if (optionalBooking.isEmpty()) {
             return ResponseEntity.badRequest().body("Incorrect booking id provided");
         }
         Booking booking = optionalBooking.get();
         if ("cancelled".equals(status)) {
-            boolean manager = principal != null && principal.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
-            if (!manager && (principal == null || !booking.getCustomer().getId().equals(principal.getUserId())))
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only cancel your own bookings.");
-            if (java.util.Set.of("completed", "ready_for_pickup", "cancelled", "rejected").contains(booking.getStatus()))
+            boolean manager =
+                    principal != null
+                            && principal.getAuthorities().stream()
+                                    .anyMatch(
+                                            authority ->
+                                                    "ROLE_MANAGER"
+                                                            .equals(authority.getAuthority()));
+            if (!manager
+                    && (principal == null
+                            || !booking.getCustomer().getId().equals(principal.getUserId())))
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "You can only cancel your own bookings.");
+            if (java.util.Set.of("completed", "ready_for_pickup", "cancelled", "rejected")
+                    .contains(booking.getStatus()))
                 throw badRequest("This booking can no longer be cancelled.");
         }
         if ("ready_for_pickup".equals(status)) {
-            boolean manager = principal != null && principal.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
-            if (!manager) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a manager can mark a booking ready for pickup.");
+            boolean manager =
+                    principal != null
+                            && principal.getAuthorities().stream()
+                                    .anyMatch(
+                                            authority ->
+                                                    "ROLE_MANAGER"
+                                                            .equals(authority.getAuthority()));
+            if (!manager)
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Only a manager can mark a booking ready for pickup.");
             if (!"completed".equals(booking.getStatus()))
                 throw badRequest("Only completed bookings can be marked ready for pickup.");
         }
         String previousStatus = booking.getStatus();
         if ("cancelled".equals(status)) {
-            if (reason == null || reason.isBlank()) throw badRequest("Enter a cancellation reason.");
+            if (reason == null || reason.isBlank())
+                throw badRequest("Enter a cancellation reason.");
             booking.setCancellationReason(reason.trim());
-            boolean manager = principal != null && principal.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_MANAGER".equals(authority.getAuthority()));
+            boolean manager =
+                    principal != null
+                            && principal.getAuthorities().stream()
+                                    .anyMatch(
+                                            authority ->
+                                                    "ROLE_MANAGER"
+                                                            .equals(authority.getAuthority()));
             booking.setCancelledBy(manager ? "Manager" : "Customer");
         }
         booking.setStatus(status);
@@ -398,9 +496,23 @@ public class BookingService {
         bookings.save(booking);
         if (!status.equals(previousStatus)) {
             if ("ready_for_pickup".equals(status))
-                notifications.notifyUser(booking.getCustomer(), booking, "ready_for_pickup", "Ready for pickup", "Your vehicle for booking " + booking.getBookingReference() + " is ready for pickup.");
-            else if ("confirmed".equals(status) || "cancelled".equals(status) || "rescheduled".equals(status))
-                notifications.notifyUser(booking.getCustomer(), booking, "booking_" + status, "Booking " + status, "Booking " + booking.getBookingReference() + " is now " + status + ".");
+                notifications.notifyUser(
+                        booking.getCustomer(),
+                        booking,
+                        "ready_for_pickup",
+                        "Ready for pickup",
+                        "Your vehicle for booking "
+                                + booking.getBookingReference()
+                                + " is ready for pickup.");
+            else if ("confirmed".equals(status)
+                    || "cancelled".equals(status)
+                    || "rescheduled".equals(status))
+                notifications.notifyUser(
+                        booking.getCustomer(),
+                        booking,
+                        "booking_" + status,
+                        "Booking " + status,
+                        "Booking " + booking.getBookingReference() + " is now " + status + ".");
         }
         return ResponseEntity.ok("Booking status updated");
     }
@@ -469,9 +581,14 @@ public class BookingService {
 
     private OffsetDateTime toScheduledAt(Booking booking) {
         try {
-            LocalTime time = LocalTime.parse(
-                    booking.getPreferredTime(), DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH));
-            return booking.getPreferredDate().atTime(time).atZone(ZoneId.of("Asia/Kolkata")).toOffsetDateTime();
+            LocalTime time =
+                    LocalTime.parse(
+                            booking.getPreferredTime(),
+                            DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH));
+            return booking.getPreferredDate()
+                    .atTime(time)
+                    .atZone(ZoneId.of("Asia/Kolkata"))
+                    .toOffsetDateTime();
         } catch (DateTimeParseException ex) {
             return null;
         }
