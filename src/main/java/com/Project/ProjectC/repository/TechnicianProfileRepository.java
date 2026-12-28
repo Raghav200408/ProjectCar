@@ -1,11 +1,13 @@
 package com.Project.ProjectC.repository;
 
 import com.Project.ProjectC.entity.TechnicianProfile;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TechnicianProfileRepository extends JpaRepository<TechnicianProfile, Long> {
     java.util.Optional<TechnicianProfile> findByUser_Id(Long userId);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user"})
+    java.util.List<TechnicianProfile> findByUser_IdIn(java.util.Collection<Long> userIds);
 
     boolean existsByEmployeeCodeAndIdNot(String employeeCode, Long id);
 

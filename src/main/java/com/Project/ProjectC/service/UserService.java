@@ -97,8 +97,25 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Page<UserResponseDTO> listUsers(String role, String status, int page, int size) {
-        return users.search(role, status, PageRequest.of(page, size, Sort.by("id").ascending()))
-                .map(UserResponseDTO::new);
+        Page<User> found =
+                users.search(role, status, PageRequest.of(page, size, Sort.by("id").ascending()));
+        if (!"technician".equals(role) || found.isEmpty()) {
+            return found.map(UserResponseDTO::new);
+        }
+        java.util.List<Long> ids = found.getContent().stream().map(User::getId).toList();
+        java.util.Map<Long, com.Project.ProjectC.entity.TechnicianProfile> profiles =
+                technicians.findByUser_IdIn(ids).stream()
+                        .collect(
+                                java.util.stream.Collectors.toMap(
+                                        profile -> profile.getUser().getId(), profile -> profile));
+        return found.map(
+                user -> {
+                    com.Project.ProjectC.entity.TechnicianProfile profile =
+                            profiles.get(user.getId());
+                    return profile == null
+                            ? new UserResponseDTO(user)
+                            : new UserResponseDTO(user, profile);
+                });
     }
 
     @Transactional(readOnly = true)
