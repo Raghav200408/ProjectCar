@@ -57,6 +57,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                          or b.status = any(string_to_array(cast(:status as varchar), ','))
                          or ('rescheduled' = any(string_to_array(cast(:status as varchar), ','))
                              and b.rescheduled_at is not null))
+                    and (cast(:dateView as varchar) is null
+                         or (cast(:dateView as varchar) = 'today' and b.preferred_date = current_date and b.status not in ('cancelled', 'rejected'))
+                         or (cast(:dateView as varchar) = 'upcoming' and b.preferred_date >= current_date and b.status in ('confirmed', 'assigned', 'in_progress', 'paused', 'waiting_for_parts', 'all_parts_arrived'))
+                         or (cast(:dateView as varchar) = 'overdue' and b.preferred_date < current_date and b.status in ('assigned', 'in_progress', 'paused', 'waiting_for_parts', 'all_parts_arrived')))
                     and (cast(:query as varchar) is null
                          or strpos(lower(b.booking_reference), lower(cast(:query as varchar))) > 0
                          or exists (
@@ -111,6 +115,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                          or b.status = any(string_to_array(cast(:status as varchar), ','))
                          or ('rescheduled' = any(string_to_array(cast(:status as varchar), ','))
                              and b.rescheduled_at is not null))
+                    and (cast(:dateView as varchar) is null
+                         or (cast(:dateView as varchar) = 'today' and b.preferred_date = current_date and b.status not in ('cancelled', 'rejected'))
+                         or (cast(:dateView as varchar) = 'upcoming' and b.preferred_date >= current_date and b.status in ('confirmed', 'assigned', 'in_progress', 'paused', 'waiting_for_parts', 'all_parts_arrived'))
+                         or (cast(:dateView as varchar) = 'overdue' and b.preferred_date < current_date and b.status in ('assigned', 'in_progress', 'paused', 'waiting_for_parts', 'all_parts_arrived')))
                     and (cast(:query as varchar) is null
                          or strpos(lower(b.booking_reference), lower(cast(:query as varchar))) > 0
                          or exists (
@@ -145,6 +153,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("catalogId") Long catalogId,
             @Param("serviceId") Long serviceId,
             @Param("status") String status,
+            @Param("dateView") String dateView,
             @Param("query") String query,
             Pageable pageable);
 

@@ -62,11 +62,12 @@ public class BookingController {
             @RequestParam(required = false) @Positive Long serviceId,
             @RequestParam(required = false) @Pattern(regexp = STATUS + "(," + STATUS + ")*")
                     String status,
+            @RequestParam(required = false) @Pattern(regexp = "today|upcoming|overdue") String dateView,
             @RequestParam(required = false) @Size(max = 100) String query,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return service.listBookings(
-                customerId, vehicleId, serviceCatalogId, serviceId, status, query, page, size);
+                customerId, vehicleId, serviceCatalogId, serviceId, status, dateView, query, page, size);
     }
 
     @GetMapping("/{id}")

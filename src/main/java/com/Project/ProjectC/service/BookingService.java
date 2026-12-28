@@ -189,6 +189,7 @@ public class BookingService {
             Long catalogId,
             Long serviceId,
             String status,
+            String dateView,
             String query,
             int page,
             int size) {
@@ -200,6 +201,7 @@ public class BookingService {
                         catalogId,
                         serviceId,
                         status,
+                        dateView,
                         term,
                         PageRequest.of(page, size));
         if (found.isEmpty())
