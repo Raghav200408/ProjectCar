@@ -27,14 +27,14 @@ class BookingListTest {
     void returnsRelatedRecordsWithoutTheVehiclePicture() {
         Booking first = booking(1L);
         Booking second = booking(2L);
-        when(bookings.search(any(), any(), any(), any(), any(), eq("asha"), any()))
+        when(bookings.search(any(), any(), any(), any(), any(), any(), eq("asha"), any()))
                 .thenReturn(new PageImpl<>(List.of(first, second)));
         when(assignments.findByBooking_IdInAndStatusNotInOrderByIdAsc(
                         List.of(1L, 2L), List.of("cancelled", "rejected")))
                 .thenReturn(List.of(assignment(first, "Ravi", "K"), assignment(first, null, " ")));
 
         Page<BookingListItemDTO> result =
-                service.listBookings(null, null, null, null, null, " asha ", 0, 20);
+                service.listBookings(null, null, null, null, null, null, " asha ", 0, 20);
 
         BookingListItemDTO row = result.getContent().get(0);
         assertEquals("Asha", row.getCustomer().firstName());
@@ -54,9 +54,9 @@ class BookingListTest {
 
     @Test
     void blankSearchIsNoSearchAndEmptyPageLoadsNothingMore() {
-        when(bookings.search(any(), any(), any(), any(), any(), isNull(), any()))
+        when(bookings.search(any(), any(), any(), any(), any(), any(), isNull(), any()))
                 .thenReturn(Page.empty());
-        assertTrue(service.listBookings(null, null, null, null, null, "  ", 0, 20).isEmpty());
+        assertTrue(service.listBookings(null, null, null, null, null, null, "  ", 0, 20).isEmpty());
         verify(bookings, never()).findDetailedByIdIn(any());
         verifyNoInteractions(assignments);
     }

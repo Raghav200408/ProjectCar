@@ -52,13 +52,22 @@ class UserServiceTest {
     void listUsersAppliesFiltersAndPagination() {
 
         var pageable = PageRequest.of(1, 5, Sort.by("id").ascending());
+        User user = existingUser("technician");
+        TechnicianProfile profile = new TechnicianProfile();
+        profile.setId(7L);
+        profile.setUser(user);
+        profile.setEmployeeCode("TECH-7");
+        profile.setSpecialization("Electrical");
         when(users.search("technician", "active", pageable))
-                .thenReturn(new PageImpl<>(List.of(existingUser("technician")), pageable, 6));
+                .thenReturn(new PageImpl<>(List.of(user), pageable, 6));
+        when(technicians.findByUser_IdIn(List.of(42L))).thenReturn(List.of(profile));
         var result = service.listUsers("technician", "active", 1, 5);
         assertEquals(6, result.getTotalElements());
         assertEquals(2, result.getTotalPages());
         assertEquals(1, result.getNumber());
         assertEquals("technician", result.getContent().get(0).getRole());
+        assertEquals(7L, result.getContent().get(0).getProfileId());
+        assertEquals("TECH-7", result.getContent().get(0).getEmployeeCode());
     }
 
     @Test
