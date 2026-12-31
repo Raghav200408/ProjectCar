@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+    boolean existsByVehicle_Id(Long vehicleId);
     boolean existsByIdAndCustomer_Id(Long id, Long customerId);
 
     @EntityGraph(

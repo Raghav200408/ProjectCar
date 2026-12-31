@@ -311,14 +311,18 @@ public class BookingAssignmentService {
                 notifications.notifyManagers(
                         booking,
                         "job_completed",
-                        "Job completed",
-                        "Booking " + booking.getBookingReference() + " was completed.");
+                        "Job ready for review",
+                        "Review the completed work for booking "
+                                + booking.getBookingReference()
+                                + ".");
                 notifications.notifyUser(
                         booking.getCustomer(),
                         booking,
-                        "job_completed",
+                        "service_completed",
                         "Service completed",
-                        "Work on booking " + booking.getBookingReference() + " is complete.");
+                        "The service work for your booking "
+                                + booking.getBookingReference()
+                                + " is complete. We will let you know when your vehicle is ready for pickup.");
             }
         }
         return response;

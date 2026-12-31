@@ -39,8 +39,10 @@ class BookingDateRulesTest {
 
     @Test
     void sundayIsClosedForEveryone() {
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> rules.checkOpen(LocalDate.of(2026, 12, 6)));
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> rules.checkOpen(LocalDate.of(2026, 12, 6)));
         assertTrue(error.getReason().contains("Sundays"));
         verifyNoInteractions(holidays);
     }
@@ -49,9 +51,12 @@ class BookingDateRulesTest {
     void holidayIsClosedAndNamed() {
         WorkshopHoliday christmas = new WorkshopHoliday();
         christmas.setName("Christmas");
-        when(holidays.findByHolidayDate(LocalDate.of(2026, 12, 25))).thenReturn(Optional.of(christmas));
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> rules.checkOpen(LocalDate.of(2026, 12, 25)));
+        when(holidays.findByHolidayDate(LocalDate.of(2026, 12, 25)))
+                .thenReturn(Optional.of(christmas));
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> rules.checkOpen(LocalDate.of(2026, 12, 25)));
         assertTrue(error.getReason().contains("Christmas"));
     }
 
@@ -65,7 +70,26 @@ class BookingDateRulesTest {
     void customerWindowIsTodayToTodayPlus30() {
         assertDoesNotThrow(() -> rules.checkCustomerWindow(TODAY));
         assertDoesNotThrow(() -> rules.checkCustomerWindow(TODAY.plusDays(30)));
-        assertThrows(ResponseStatusException.class, () -> rules.checkCustomerWindow(TODAY.plusDays(31)));
-        assertThrows(ResponseStatusException.class, () -> rules.checkCustomerWindow(TODAY.minusDays(1)));
+        assertThrows(
+                ResponseStatusException.class, () -> rules.checkCustomerWindow(TODAY.plusDays(31)));
+        assertThrows(
+                ResponseStatusException.class, () -> rules.checkCustomerWindow(TODAY.minusDays(1)));
+    }
+
+    @Test
+    void managerCannotChoosePastDate() {
+        assertThrows(ResponseStatusException.class, () -> rules.checkNotPast(TODAY.minusDays(1)));
+        assertDoesNotThrow(() -> rules.checkNotPast(TODAY));
+    }
+
+    @Test
+    void elapsedPreferredTimeIsRejected() {
+        rules.clock = Clock.fixed(ZonedDateTime.of(TODAY.atTime(13, 0), IST).toInstant(), IST);
+        assertThrows(
+                ResponseStatusException.class, () -> rules.checkPreferredTime(TODAY, "morning"));
+        assertThrows(
+                ResponseStatusException.class, () -> rules.checkPreferredTime(TODAY, "afternoon"));
+        assertDoesNotThrow(() -> rules.checkPreferredTime(TODAY, "evening"));
+        assertDoesNotThrow(() -> rules.checkPreferredTime(TODAY.plusDays(1), "morning"));
     }
 }

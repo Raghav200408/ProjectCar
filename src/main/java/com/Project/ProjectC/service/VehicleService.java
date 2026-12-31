@@ -6,6 +6,7 @@ import com.Project.ProjectC.model.VehicleRequestDTO;
 import com.Project.ProjectC.model.VehicleResponseDTO;
 import com.Project.ProjectC.model.VehicleReportRequestDTO;
 import com.Project.ProjectC.repository.UserRepository;
+import com.Project.ProjectC.repository.BookingRepository;
 import com.Project.ProjectC.repository.VehicleRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -19,12 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
+import java.time.Year;
+import java.time.OffsetDateTime;
 
 @Service
 @RequiredArgsConstructor
 public class VehicleService {
     private final VehicleRepository vehicles;
     private final UserRepository users;
+    private final BookingRepository bookings;
 
     @Transactional
     public VehicleResponseDTO createVehicle(VehicleRequestDTO request) {
@@ -66,8 +70,17 @@ public class VehicleService {
                     HttpStatus.BAD_REQUEST, "Vehicle customer cannot be changed through this API.");
         }
         customer(request.getCustomerId());
+        if (bookings.existsByVehicle_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Vehicle linked to a booking cannot be edited.");
         applyUpdates(vehicle, request);
         return new VehicleResponseDTO(vehicles.saveAndFlush(vehicle));
+    }
+
+    @Transactional
+    public void deleteVehicle(Long id) {
+        Vehicle vehicle = vehicles.findForUpdate(id).orElseThrow(() -> notFound("Vehicle not found."));
+        if (bookings.existsByVehicle_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Vehicle linked to a booking cannot be deleted.");
+        vehicle.setDeletedAt(OffsetDateTime.now());
+        vehicles.save(vehicle);
     }
 
     @Transactional
@@ -121,7 +134,17 @@ public class VehicleService {
     }
 
     private void applyUpdates(Vehicle vehicle, VehicleRequestDTO request) {
+        int year = request.getManufacturingYear();
+        if (year < Year.now().getValue() - 50 || year > Year.now().getValue() + 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Manufacturing year must be within the last 50 years or next year.");
+        }
         String registrationNumber = clean(request.getRegistrationNumber());
+        if (registrationNumber != null && vehicles.existsDuplicateRegistration(request.getCustomerId(), vehicle.getId() == null ? -1L : vehicle.getId(), registrationNumber.replace(" ", "").toUpperCase(Locale.ROOT))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Registration number already exists for this customer.");
+        }
+        if (registrationNumber == null && vehicles.existsDuplicateUnregistered(request.getCustomerId(), vehicle.getId() == null ? -1L : vehicle.getId(), request.getMake().trim().toLowerCase(Locale.ROOT), request.getModel().trim().toLowerCase(Locale.ROOT), request.getManufacturingYear())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This vehicle already exists for this customer.");
+        }
         vehicle.setRegistrationNumber(
                 registrationNumber == null ? null : registrationNumber.toUpperCase(Locale.ROOT));
         vehicle.setRegistrationRegion(clean(request.getRegistrationRegion()));

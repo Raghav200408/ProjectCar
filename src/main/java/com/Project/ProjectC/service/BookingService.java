@@ -45,15 +45,13 @@ public class BookingService {
 
     @Transactional
     public BookingResponseDTO createBooking(BookingRequestDTO request) {
+        checkDate(request.getPreferredDate(), false);
+        dateRules.checkPreferredTime(request.getPreferredDate(), request.getPreferredTime());
         Booking booking = buildBooking(request);
         applyLocation(booking, request);
         addSelection(booking, request.getServiceCatalogId(), request.getServiceId());
         booking = bookings.saveAndFlush(booking);
-        notifications.notifyManagers(
-                booking,
-                "booking_requested",
-                "New booking",
-                "Booking " + booking.getBookingReference() + " needs review.");
+        notifyBookingCreated(booking);
         return new BookingResponseDTO(booking);
     }
 
@@ -84,6 +82,7 @@ public class BookingService {
     public List<BookingResponseDTO> createBookings(
             BookingRequestDTO request, boolean customerRules) {
         checkDate(request.getPreferredDate(), customerRules);
+        dateRules.checkPreferredTime(request.getPreferredDate(), request.getPreferredTime());
         if (customerRules) requireLocation(request);
         List<BookingSelectionDTO> selections = request.getItems();
         if (selections == null || selections.isEmpty()) {
@@ -109,12 +108,29 @@ public class BookingService {
         }
         booking.setBookingPrice(total);
         booking = bookings.saveAndFlush(booking);
-        notifications.notifyManagers(
-                booking,
-                "booking_requested",
-                "New booking",
-                "Booking " + booking.getBookingReference() + " needs review.");
+        notifyBookingCreated(booking);
         return List.of(new BookingResponseDTO(booking));
+    }
+
+    private void notifyBookingCreated(Booking booking) {
+        boolean awaitingConfirmation = "requested".equals(booking.getStatus());
+        notifications.notifyUser(
+                booking.getCustomer(),
+                booking,
+                awaitingConfirmation ? "booking_request_received" : "booking_confirmed",
+                awaitingConfirmation ? "Booking request received" : "Booking confirmed",
+                awaitingConfirmation
+                        ? "Your booking "
+                                + booking.getBookingReference()
+                                + " has been received. We will confirm it after review."
+                        : "Your booking " + booking.getBookingReference() + " is confirmed.");
+        if (awaitingConfirmation) {
+            notifications.notifyManagers(
+                    booking,
+                    "booking_requested",
+                    "New booking to review",
+                    "Review and confirm booking " + booking.getBookingReference() + ".");
+        }
     }
 
     private BookingRequestDTO copyRequestWithSelection(
@@ -291,9 +307,11 @@ public class BookingService {
             }
             if (!added) throw badRequest("Select a new service to reopen this booking.");
         }
-        // Check the date only when it changes, so other edits to an old booking still work.
-        if (!Objects.equals(booking.getPreferredDate(), request.getPreferredDate())) {
+        // Check changed appointments, while allowing other edits to historical bookings.
+        if (!Objects.equals(booking.getPreferredDate(), request.getPreferredDate())
+                || !Objects.equals(booking.getPreferredTime(), request.getPreferredTime())) {
             checkDate(request.getPreferredDate(), customerRules);
+            dateRules.checkPreferredTime(request.getPreferredDate(), request.getPreferredTime());
         }
         applyUpdates(booking, request);
         // The status and reopen screens send no location: keep the saved one.
@@ -380,6 +398,7 @@ public class BookingService {
 
     private void checkDate(java.time.LocalDate date, boolean customerRules) {
         if (date == null) throw badRequest("Select a preferred date.");
+        dateRules.checkNotPast(date);
         dateRules.checkOpen(date);
         if (customerRules) dateRules.checkCustomerWindow(date);
     }
@@ -460,6 +479,17 @@ public class BookingService {
                             || !booking.getCustomer().getId().equals(principal.getUserId())))
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "You can only cancel your own bookings.");
+            if (!manager
+                    && java.util.Set.of(
+                                    "assigned",
+                                    "in_progress",
+                                    "paused",
+                                    "waiting_for_parts",
+                                    "all_parts_arrived")
+                            .contains(booking.getStatus())) {
+                throw badRequest(
+                        "A technician is assigned. Contact the manager to request cancellation.");
+            }
             if (java.util.Set.of("completed", "ready_for_pickup", "cancelled", "rejected")
                     .contains(booking.getStatus()))
                 throw badRequest("This booking can no longer be cancelled.");
