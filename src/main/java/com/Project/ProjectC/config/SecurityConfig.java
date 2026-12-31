@@ -100,6 +100,8 @@ public class SecurityConfig {
                                         .access(access.staffOrVehicleOwner())
                                         .requestMatchers(HttpMethod.PUT, "/api/vehicles/{id}")
                                         .access(access.managerOrVehicleOwner())
+                                        .requestMatchers(HttpMethod.DELETE, "/api/vehicles/{id}")
+                                        .access(access.managerOrVehicleOwner())
                                         .requestMatchers(HttpMethod.GET, "/api/bookings/{id}")
                                         .access(access.staffOrBookingOwner())
                                         .requestMatchers(HttpMethod.GET, "/api/bookings/*/details")

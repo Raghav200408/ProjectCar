@@ -56,4 +56,9 @@ public class VehicleController {
         AccessRules.requireOwnCustomerId(request.getCustomerId());
         return service.updateVehicle(id, request);
     }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteVehicle(@PathVariable @Positive Long id) {
+        service.deleteVehicle(id);
+        return ResponseEntity.noContent().build();
+    }
 }
